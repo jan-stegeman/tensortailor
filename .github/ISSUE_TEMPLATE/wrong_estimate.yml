@@ -6,7 +6,8 @@ body:
     attributes:
       value: |
         The verdicts, speeds and memory are **estimates** from llmfit's formulas, inside the page as WebAssembly.
-        Every build checks that the page gives the same answers as the llmfit program itself.
+        Every push checks that the engine in the page gives the same fit list as the original llmfit for four
+        test PCs (the compact list, the plan and the quantization ladder are only checked to run).
 
         - If the page gives **other numbers than llmfit** for the same model and hardware, that is a TensorTailor
           problem: please report it here.

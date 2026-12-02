@@ -1,7 +1,8 @@
 name: Build TensorTailor
 description: >
   Native llmfit run (golden answers), WebAssembly build, check that both give the
-  same answers, and the single-file page in dist/tensortailor.html.
+  same fit list for every test profile (tools/compare.mjs; the compact list, plan
+  and ladder only have to run), and the single-file page in dist/tensortailor.html.
   Used by engine.yml (every push) and weekly.yml (Tuesday release).
 
 inputs:

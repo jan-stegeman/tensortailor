@@ -1,5 +1,5 @@
 //! Native run of the engine for every test profile. The WebAssembly build must
-//! give exactly the same answers (see tools/compare.mjs).
+//! give the same fit list: 8 fields per model (see fit_key and tools/compare.mjs).
 //!
 //! Usage: cargo run --release --example golden -- <output.json>
 

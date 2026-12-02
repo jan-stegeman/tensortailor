@@ -9,7 +9,12 @@ offline. It checks about 19,000 models from Hugging Face against your GPU, VRAM,
 which file to download, how fast the model will run, and which settings to use in LM Studio.
 
 The calculation is the engine of [llmfit](https://github.com/AlexsJones/llmfit) by Alex Jones, inside the page
-as WebAssembly. Every build checks that the page gives exactly the same answers as llmfit itself.
+as WebAssembly. Every build checks that the engine in the page gives the same fit list as a native build of
+llmfit for four test PCs, and stops if any model differs (fit, run mode, quantization, memory, speed, score and
+usable context); the model details must show the same speed as the list. On every push the native side is the
+original llmfit; a weekly release with our own catalog compares with a native build of the same browser copy.
+The compact list the page shows is made from the same fit results; it, the plan and the quantization ladder are
+only checked to run, not compared.
 
 ## What you can do with it
 
@@ -160,7 +165,8 @@ change in the page).
   that can only read this repository; a second job, which runs none of llmfit's code, checks that the result
   arrived unchanged and stores it (the catalog data itself still comes from llmfit's scraper).
 - **Weekly release:** `.github/workflows/weekly.yml` follows new llmfit releases by itself: it switches the
-  engine to the new llmfit tag, builds it, checks that the answers are the same as native llmfit, and only then
+  engine to the new llmfit tag, builds it, checks that the fit list is the same as native llmfit built from the
+  same code, and only then
   commits and publishes. When a check fails, nothing is pushed or released. If the new llmfit tag cannot be
   switched to, built or checked (for example when the browser patch no longer fits it), the run undoes the switch,
   builds with the llmfit it used before, and says so in a warning; the next run tries the new tag again. On such
@@ -231,7 +237,7 @@ use made-up demo data.
 | `tools/readme-screenshots.json` | The steps that make the README pictures (with demo data) |
 | `docs/screenshots/` | The README pictures, light and dark |
 | `.github/actions/build/` | The build steps, shared by both workflows |
-| `.github/workflows/engine.yml` | GitHub build on every push: native and WebAssembly runs must give the same answers |
+| `.github/workflows/engine.yml` | GitHub build on every push: the WebAssembly fit list must match the original llmfit (not our browser copy) for every test PC |
 | `.github/workflows/weekly.yml` | Tuesday build: follows new llmfit releases and publishes a GitHub Release |
 | `.github/workflows/catalog.yml` | Monday: fresh model catalog with llmfit's scraper (needs the `HF_TOKEN` secret, read only) |
 | `.github/dependabot.yml` | Monthly updates of the GitHub Actions (every action is pinned to a commit) |

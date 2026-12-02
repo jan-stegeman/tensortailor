@@ -1,5 +1,6 @@
-// Checks that the WebAssembly engine gives the same answers as the native
-// build of the same code, for every test profile. Exit code 1 on any difference.
+// Checks that the WebAssembly engine gives the same fit list (fitKeys: 8 fields per model) as the native
+// build of the same code, for every test profile, and that the details show the same speed as the list.
+// fitLite, plan and ladder only have to run. Exit code 1 on any difference.
 //
 // Usage (run from engine/): node tools/compare.mjs golden-native.json [mapcheck-native.json]
 

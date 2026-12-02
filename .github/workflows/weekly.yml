@@ -1,7 +1,8 @@
 name: Weekly release
 
 # Every Tuesday: follow the newest llmfit release, build, check that the
-# WebAssembly engine gives the same answers as native llmfit, and publish the
+# WebAssembly engine gives the same fit list as native llmfit for every test
+# profile (engine/tools/compare.mjs), and publish the
 # single HTML file as a GitHub Release. Nothing is pushed or released when a
 # check fails; only a failure of a NEW llmfit tag falls back to the llmfit we
 # use now, with a warning. No release when nothing that goes into the page changed.
@@ -131,7 +132,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898783+github-actions[bot]@users.noreply.github.com"
           git add engine/Cargo.toml engine/Cargo.lock engine/src/lib.rs
-          git commit -m "chore(engine): follow llmfit $NEW" -m "Weekly run: same answers as native llmfit checked before the push."
+          git commit -m "chore(engine): follow llmfit $NEW" -m "Weekly run: the same fit list as native llmfit is checked before the push."
           git --no-pager show --stat HEAD
 
       # Our weekly catalog (catalog.yml, Monday) when it is fresh and intact, else llmfit's own catalog of the
@@ -687,7 +688,10 @@ jobs:
 
           - Version: $TAG (shown at the top left of the page and in About).
           - Engine: llmfit [$LLMFIT](https://github.com/AlexsJones/llmfit/releases/tag/$LLMFIT) by Alex Jones (MIT), compiled to WebAssembly.
-            This build gave exactly the same answers as native llmfit.
+            Checked in this build: for every test PC (4 PCs, 2 context lengths), the WebAssembly engine gave the same
+            fit list as native llmfit (a native build of the same browser copy with our catalog, else the original
+            llmfit) for fit, run mode, quantization, memory, speed, score and usable context per model, and the model details showed the same speed as the list. The compact
+            list the page shows, the plan and the quantization ladder are only checked to run, not compared.
           - Model list: $CATALOG_WHY.${CATALOG_SHA:+ Catalog SHA-256: \`$CATALOG_SHA\`}
           - Commit: ${BUILT:0:7}
           - SHA-256 of tensortailor.html: \`$SHA\` (also in tensortailor.html.sha256)

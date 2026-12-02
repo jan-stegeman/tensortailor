@@ -31,7 +31,15 @@ built from `6357d55` with all changes of 2026-11-27 and the Monday catalog of 20
 - Weekly release: when a new llmfit version cannot be switched to, built or checked, the run undoes the switch and
   releases the page with the llmfit it used before, with a warning, instead of failing every week. On an llmfit
   update, our weekly catalog must also pass the new version's own catalog tests (at least one test must run, also
-  in the Monday catalog run), else the release uses llmfit's own catalog of that version.
+  in the Monday catalog run), else the release uses llmfit's own catalog of that version (`130fca1`).
+
+### Changed (after the release; in the next one)
+
+- The README, the release text, the "Wrong fit" issue form and the build notes no longer claim "exactly the same
+  answers as llmfit". They now say what is checked: the same fit list as native llmfit for four test PCs (fit, run
+  mode, quantization, memory, speed, score and usable context per model) and the same speed in the model details;
+  the compact list, the plan and the quantization ladder are only checked to run. A weekly release with our own
+  catalog compares with a native build of the same browser copy; every push compares with the original llmfit.
 
 ## [2026.11.27] - 2026-11-27
 
