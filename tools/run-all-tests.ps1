@@ -11,7 +11,7 @@ New-Item -ItemType Directory -Force $profiles | Out-Null
 $env:CDP_PROFILE_DIR = $profiles
 $chrome = "C:\Program Files\Google\Chrome\Application\chrome.exe"
 $page = "file:///" + ((Resolve-Path "dist\tensortailor.html").Path -replace '\\', '/')
-node web/build.mjs engine/pkg-nomod dist/tensortailor.html D:\AI\temp\hf_models_v1.1.20.json *> D:\AI\temp\build.log
+node web/build.mjs engine/pkg-nomod dist/tensortailor.html D:\AI\temp\hf_models_v1.1.22.json *> D:\AI\temp\build.log
 if ($LASTEXITCODE -ne 0) { "BUILD FAILED"; Get-Content D:\AI\temp\build.log; exit 1 }
 "build OK"
 $bad = 0

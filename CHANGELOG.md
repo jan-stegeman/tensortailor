@@ -43,7 +43,13 @@ built from `6357d55` with all changes of 2026-11-27 and the Monday catalog of 20
   catalog compares with a native build of the same browser copy; every push compares with the original llmfit.
 - The engine follows llmfit v1.1.22. llmfit's hardware description gained a list of GPUs per cluster node; for one
   PC TensorTailor leaves it empty, as llmfit's own hardware override does. From now on the Monday catalog run uses
-  the v1.1.22 scraper and its catalog tests (which now also expect Amazon's three Ergo checkpoints).
+  the v1.1.22 scraper and its catalog tests (which now also expect Amazon's three Ergo checkpoints) (`7b20338`).
+- A speed of a million tokens per second or more (a tiny test model in llmfit's v1.1.22 catalog has 8.9 million)
+  now shows as `6.7M–8.9M` (from 10 million without a decimal, `10M–13M`), so it fits in the Speed column. My models
+  and Similar models now write their speed ranges the same way as the list (`13k–17k`, `6.7M–8.9M`).
+- MXFP8, a format that llmfit v1.1.22 knows, counts like Q8_0 (about the same size) in the LM Studio settings,
+  My models, "Which file fits?" and the disk space for your best models; file names and searches read it, and Help explains it next to MXFP4. Before, it
+  was counted like Q4_K_M, about half the memory. The full test round builds with llmfit v1.1.22's catalog.
 
 ## [2026.11.27] - 2026-11-27
 

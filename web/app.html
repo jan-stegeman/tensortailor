@@ -1406,7 +1406,7 @@ details.by-hand .hint { margin-top: 6px; }
       <dt>Model</dt><dd>The name (↗ opens it on Hugging Face), its labels and icons (see below), the publisher and the number of parameters: B = billion, M = million. More parameters usually means smarter, but bigger and slower. The star makes it a favourite; the box selects it for compare or battle. Both show when you point at a row, and stay on the chosen row, on a starred model and on a ticked box.</dd>
       <dt>Best file</dt><dd>The quantization (file version) llmfit picks for this PC. Q8_0 is close to the original quality; Q6, Q5, Q4, Q3, Q2 are smaller and faster, but less precise. F16/BF16 = original size. When the list area is narrow (below about 830 px: a laptop screen, or a wide detail panel), this column is left out; the detail panel shows it.</dd>
       <dt>Memory</dt><dd>The memory bar (see above), with the memory the model needs.</dd>
-      <dt>Speed</dt><dd>Tokens per second (a token is about ¾ of a word). A range, because it is an estimate. About 7 tok/s is reading pace. A model that won't fit shows "—": it has no speed on this PC. Very fast small models (1,000 tok/s and more) show only the numbers, from 10,000 tok/s in thousands ("13k–17k"), so they fit the column.</dd>
+      <dt>Speed</dt><dd>Tokens per second (a token is about ¾ of a word). A range, because it is an estimate. About 7 tok/s is reading pace. A model that won't fit shows "—": it has no speed on this PC. Very fast small models (1,000 tok/s and more) show only the numbers, from 10,000 tok/s in thousands ("13k–17k") and from a million in millions ("6.7M–8.9M"), so they fit the column.</dd>
       <dt>Verdict</dt><dd>How well it runs here. Under it, where it runs: CPU+GPU, MoE offload or CPU. No line means GPU (everything in VRAM).</dd>
       <dt>Score</dt><dd>llmfit's match for this PC, 0 to 100, built from quality, speed, fit and context. On a very narrow list (below about 570 px, a small laptop screen) this column is left out; the verdict stays.</dd>
       <dt>Chosen row</dt><dd>The model you clicked (or opened with <b>Show</b> or <b>View details</b>) has a purple tint and a glowing purple bar at its left edge; its details are on the right.</dd>
@@ -1462,7 +1462,7 @@ details.by-hand .hint { margin-top: 6px; }
       <dt>IQ4_XS · IQ3_M</dt><dd>I-quants: a newer kind of quant that loses less quality at the same small size, but often runs a little slower on the CPU.</dd>
       <dt>Q8_0 · Q4_0</dt><dd>The older, simple quants: Q8_0 (about 8.5 bits per weight) is close to the original quality.</dd>
       <dt>F16 · BF16 · F32</dt><dd>Not compressed: 16 or 32 bits per weight. The biggest files, with the original quality.</dd>
-      <dt>MXFP4</dt><dd>A 4-bit format that some new models (gpt-oss) are released in.</dd>
+      <dt>MXFP4 · MXFP8</dt><dd>4-bit and 8-bit formats that some new models are released in (gpt-oss in MXFP4). TensorTailor counts MXFP4 like Q4_K_M and MXFP8 like Q8_0, which are about the same size.</dd>
       <dt>i1 · imatrix</dt><dd>Compressed with an importance matrix, which keeps the important weights more precise (see "Words in model names").</dd>
       <dt>mmproj-…gguf</dt><dd>The vision projector: a second file that a model needs to read images in LM Studio (see the Vision icon).</dd>
       <dt>-00001-of-00003</dt><dd>One part of a split file. You need all the parts; Download takes them together.</dd>
@@ -1679,7 +1679,7 @@ self.onmessage = async (e) => {
 /* ===================== Constants ===================== */
 const USE_CASES = [["all", "All"], ["general", "General"], ["coding", "Coding"], ["reasoning", "Reasoning"], ["chat", "Chat"], ["multimodal", "Images + text"], ["embedding", "Embedding"]];
 const CTX_STEPS = [4096, 8192, 16384, 32768, 65536, 131072];
-const QUANT_BPW = { Q8_0: 8.5, Q6_K: 6.56, Q5_K_M: 5.69, Q4_K_M: 4.85, Q3_K_M: 3.91, Q2_K: 3.0, F16: 16, BF16: 16 };
+const QUANT_BPW = { Q8_0: 8.5, Q6_K: 6.56, Q5_K_M: 5.69, Q4_K_M: 4.85, Q3_K_M: 3.91, Q2_K: 3.0, F16: 16, BF16: 16, MXFP4: 4.25, MXFP8: 8.25 };
 const GPU_TABLE = [["5090", 32, 1792], ["4090", 24, 1008], ["3090 ti", 24, 1008], ["3090", 24, 936], ["7900 xtx", 24, 960], ["a6000", 48, 768], ["4080", 16, 717], ["3080", 10, 760], ["4070", 12, 504], ["3060", 12, 360]];
 const READING_PACE = 7, ROW_H = 60;
 const PLAIN = { well: { label: "Runs well", cls: "perfect" }, tight: { label: "Runs, but tight", cls: "marginal" }, slower: { label: "Runs, but slower", cls: "good" }, nofit: { label: "Won't fit", cls: "tight" } };
@@ -2087,7 +2087,8 @@ function avatar(m, big) {
 }
 const verdict = (p) => `<span class="badge ${PLAIN[p].cls}">${PLAIN[p].label}</span>`;
 // From 10,000 tok/s (tiny test models) the range is in thousands, "153k–204k", so it fits every column.
-const speedRange = (b) => (!b || b.tps <= 0 ? "—" : b.hi >= 10000 ? `${Math.round(b.lo / 1000)}k–${Math.round(b.hi / 1000)}k` : `${fmtT(b.lo)}–${fmtT(b.hi)}`);
+const fmtMillion = (t) => (t >= 9.95e6 ? Math.round(t / 1e6) : (t / 1e6).toFixed(1)) + "M";
+const speedRange = (b) => (!b || b.tps <= 0 ? "—" : b.hi >= 1e6 ? `${fmtMillion(b.lo)}–${fmtMillion(b.hi)}` : b.hi >= 10000 ? `${Math.round(b.lo / 1000)}k–${Math.round(b.hi / 1000)}k` : `${fmtT(b.lo)}–${fmtT(b.hi)}`);
 // The speed with its unit; "—" alone when there is no speed (not "— tok/s").
 const speedTok = (b) => { const s = speedRange(b); return s === "—" ? s : s + " tok/s"; };
 // llmfit's runtime names as people write them.
@@ -2171,7 +2172,7 @@ function chosenRepo(m) {
 }
 // A quant word (Q4_K_M, IQ4_XS, UD-Q4_K_XL, Q8_0, F16 …) names a file inside a repo, not the repo: Hugging Face
 // searches repo names only, so the search leaves it out and the detail panel marks that file instead.
-const QUANT_WORD = /^(?:ud-)?(?:iq\d_[a-z]+|q\d_k(?:_[a-z]{1,2})?|q\d_\d|q\d_[a-z]|bf16|f16|f32|mxfp4)$/i;
+const QUANT_WORD = /^(?:ud-)?(?:iq\d_[a-z]+|q\d_k(?:_[a-z]{1,2})?|q\d_\d|q\d_[a-z]|bf16|f16|f32|mxfp[48])$/i;
 const quantName = (w) => String(w).replace(/^ud-/i, "").toUpperCase();
 // "qwen 3.8 27b Q4_K_M" → text "qwen 3.8 27b", quant "Q4_K_M". A pasted file name is cut at its hyphens:
 // "Qwen3.8-27B-Uncensored-Q4_K_M.gguf" → "Qwen3.8-27B-Uncensored". Only quant words: the text stays as it is.
@@ -2555,12 +2556,12 @@ function markedQuant(id) {
   return state.markQuant && state.markFor && state.markFor.toLowerCase() === String(id || "").toLowerCase() ? state.markQuant : "";
 }
 // That quant on its row of "Which file fits?". The table has rows Q8_0 to Q2_K only, so IQ4_XS, Q4_K_XL, Q4_0 and
-// MXFP4 mark the row of about the same size (as the Files tab counts them).
+// MXFP4 / MXFP8 mark the row of about the same size (as the Files tab counts them).
 function searchedMark(rowQ, id) {
   const mq = markedQuant(id), row = String(rowQ).toUpperCase();
   if (!mq) return "";
   if (row === mq) return ` <span class="tag searched" title="The quant in your search">you searched</span>`;
-  const near = /^(Q4_0|MXFP4)$/.test(mq) ? "Q4_K_M" : /^I?Q\d/.test(mq) ? planQuant(mq) : "";
+  const near = /^(Q4_0|MXFP4)$/.test(mq) ? "Q4_K_M" : /^(I?Q\d|MXFP8$)/.test(mq) ? planQuant(mq) : "";
   return near === row ? ` <span class="tag searched" title="${esc(`The table has no ${mq} row; ${row} is about the same size`)}">closest to ${esc(mq)}</span>` : "";
 }
 // A file name holds the searched quant as a whole part ("…-Q4_K_M.gguf", "…-UD-Q4_K_XL-00001-of-00002.gguf").
@@ -2816,7 +2817,7 @@ function projTag(m, repo) {
   const p = projOf(repo);
   return p === true ? '<span class="tag okay" title="This copy has a vision projector (mmproj): LM Studio can read images with it.">vision projector</span>' : p === false ? '<span class="tag" title="This copy has no vision projector (mmproj): LM Studio uses it for text only.">no vision projector</span>' : "";
 }
-function quantOfFile(path) { const mm = /(IQ\d_[A-Z]+|Q\d_K_[SMLP]|Q\d_K|Q\d_\d|Q\d_[A-Z]|BF16|F16|F32|MXFP4)/i.exec(path); return mm ? mm[1].toUpperCase() : ""; }
+function quantOfFile(path) { const mm = /(IQ\d_[A-Z]+|Q\d_K_[SMLP]|Q\d_K|Q\d_\d|Q\d_[A-Z]|BF16|F16|F32|MXFP[48])/i.exec(path); return mm ? mm[1].toUpperCase() : ""; }
 const splitGguf = (path) => /^(.*)-(\d{5})-of-(\d{5})(\.gguf)$/i.exec(path);
 function fileKind(path) {
   const p = path.toLowerCase();
@@ -2837,6 +2838,7 @@ function quantMeaning(q) {
   if (q === "F32") return "not compressed: 32 bits per weight";
   if (q === "F16" || q === "BF16") return "not compressed: 16 bits per weight, the original size";
   if (q === "MXFP4") return "a 4-bit format that some new models (gpt-oss) are released in";
+  if (q === "MXFP8") return "an 8-bit format that some new models are released in, about the size of Q8_0";
   let m = /^IQ(\d)_/.exec(q);
   if (m) return `an i-quant of about ${m[1]} bit${m[1] === "1" ? "" : "s"}: loses less quality at the same size`;
   if ((m = /^Q(\d)_K(?:_(XL|[SML]))?$/.exec(q))) return `quant: ${about || `about ${m[1]} bits per weight`} (Q${m[1]} = ${m[1]}-bit, K = the k-quant method${m[2] ? `, ${m[2]} = ${QUANT_MIX[m[2]]}` : ""})`;
@@ -2860,7 +2862,7 @@ function nameParts(path) {
   if (m) { n = n.slice(0, m.index); tail.push([m[0].slice(1), "the file type of LM Studio, llama.cpp and Ollama"]); }
   if ((m = /-(\d{5})-of-(\d{5})$/i.exec(n))) { n = n.slice(0, m.index); tail.unshift([`${m[1]}-of-${m[2]}`, `part ${Number(m[1])} of ${Number(m[2])} of a split file: you need all the parts`]); }
   // The quant becomes one token first: its "_" and a "." before it must not split it.
-  const qm = /(^|[-_.])(IQ\d_[A-Z]+|Q\d_K_(?:XL|[SML])|Q\d_K|Q\d_\d|BF16|F16|F32|MXFP4)(?=$|[-_.])/i.exec(n);
+  const qm = /(^|[-_.])(IQ\d_[A-Z]+|Q\d_K_(?:XL|[SML])|Q\d_K|Q\d_\d|BF16|F16|F32|MXFP[48])(?=$|[-_.])/i.exec(n);
   let quant = "";
   if (qm) { quant = qm[2].toUpperCase(); n = n.slice(0, qm.index) + qm[1] + "\u0000" + n.slice(qm.index + qm[0].length); }
   // "-", "_" and a "." before a letter split the name; a "." between digits stays (Qwen3.8, V2.6, 2.4T), except
@@ -2965,8 +2967,8 @@ function tabFiles(r) {
       const shown = f.files.filter((x) => !/\.(md|txt|gitattributes|json|py|jinja|yaml|yml)$/i.test(x.path) && !/^\./.test(x.path) && /\.[a-z0-9]+$/i.test(x.path.split("/").pop())).sort((a, c) => (sortHit(c) - sortHit(a)) || (searched(c) - searched(a)) || (sortHit(a) || searched(a) ? a.path.localeCompare(c.path) : c.size - a.size));
       // "Fits here": the verdict of llmfit's planner for this file's quant ("Which file fits?" in Overview).
       const det = state.detail.get(detailKey(m.id)), lv = ladderVerdicts(det);
-      // "Which file fits?" has rows for Q8_0 to Q2_K. Q4_0 and MXFP4 are counted as Q4_K_M (about the same
-      // size); F16, BF16 and F32 are larger than any row, so they get no verdict, with the reason on hover.
+      // "Which file fits?" has rows for Q8_0 to Q2_K. Q4_0 and MXFP4 are counted as Q4_K_M and MXFP8 as
+      // Q8_0 (about the same size); F16, BF16 and F32 are larger than any row, so they get no verdict, with the reason on hover.
       const ladderQ = (q) => (/^(Q4_0|MXFP4)$/.test(q) ? "Q4_K_M" : /^(F16|BF16|F32)$/.test(q) ? null : planQuant(q));
       const fitCell = (x) => { if (fileKind(x.path)[0] !== "model file") return ""; const q = quantOfFile(x.path); if (!q) return "—"; const lq = ladderQ(q); if (!lq) return `<span title="${esc(`${q} is the unquantized size, larger than the planner's rows (Q8_0 to Q2_K); see Memory in Overview for this PC.`)}">—</span>`; const v = lv.get(lq); return v ? `<span title="${esc(`llmfit planner for ${lq}${lq !== q ? ` (counted for ${q})` : ""}: ${PLAIN[v.plain].label} on ${v.mode}`)}"><span class="badge ${PLAIN[v.plain].cls}">${{ well: "Runs well", tight: "Tight", slower: "Slower", nofit: "Won't fit" }[v.plain]}</span></span>` : "—"; };
       // Read the GGUF header of the file llmfit picks (part 1 if split, else the smallest model file): MTP layers and more.
@@ -3035,12 +3037,13 @@ function planQuant(q) {
   const u = String(q || "").toUpperCase().replace(/^UD-/, "");
   if (PLAN_QUANTS.includes(u)) return u;
   if (u === "MXFP4") return "Q4_K_M"; // gpt-oss: about 4.25 bits per weight
+  if (u === "MXFP8") return "Q8_0"; // about 8.25 bits per weight (Q8_0: 8.5)
   const bits = /^I?Q(\d)/.exec(u);
   return bits ? { 1: "Q2_K", 2: "Q2_K", 3: "Q3_K_M", 4: "Q4_K_M", 5: "Q5_K_M", 6: "Q6_K", 8: "Q8_0" }[bits[1]] || "Q4_K_M" : "Q4_K_M";
 }
 // Shared by the Run tab's LM Studio card and My models, so both give the same advice.
 // The file the settings are for: the one in LM Studio, else llmfit's best file for this PC.
-const FILE_QUANT = /^Q\d|^IQ\d|^F16|^BF16|^MXFP4/i;
+const FILE_QUANT = /^Q\d|^IQ\d|^F16|^BF16|^MXFP[48]/i;
 // LM Studio does not always name the quant (seen: an empty name for a Q4_K_P file); then the name of the
 // matched model file tells it (My models reads LM Studio's folder).
 function lmsOwnQuant(lms) {
@@ -4247,7 +4250,7 @@ function simGroupsCard(totalGB) {
       // The same verdict and speed as the table above (llmfit when matched, scaled to your file; else the rough one).
       const rough = !cat && x.sizeGB > 0 ? roughFromFile(x, Math.min(CTX_STEPS[state.ctxIdx], x.max_context_length || 32768), "fp16") : null;
       const est = measEstimate(x);
-      const plain = cat ? cat.best.plain : rough ? rough.plain : null, range = est && est.hi > 0 ? `${fmtT(est.lo)}–${fmtT(est.hi)}` : "—";
+      const plain = cat ? cat.best.plain : rough ? rough.plain : null, range = est && est.hi > 0 ? speedRange({ tps: est.hi, lo: est.lo, hi: est.hi }) : "—";
       return `<tr><td${how.length > 1 ? ` title="${esc("Made from (Hugging Face's base models, step by step):\n" + how.join("\n→ "))}"` : ""}><b>${esc(x.name)}</b>${how.length ? `<div class="hash">${esc(how[0])}</div>` : ""}</td>
         <td><span class="quant">${esc(lmsOwnQuant(x) || x.quantization || "—")}</span></td><td class="r">${x.sizeGB ? gb(x.sizeGB) : "—"}</td>
         <td style="white-space:nowrap">${plain ? verdict(plain) + (range !== "—" ? ` <small>${range} tok/s</small>` : "") : "—"}</td><td style="font-size:12.5px;color:var(--muted)">${esc(best.text)}</td>
@@ -4670,7 +4673,7 @@ function viewMine() {
     // The speed of YOUR file: llmfit counts its own best file (often another quant), so its range is scaled to your
     // file by size (measEstimate, the same estimate Measure compares with).
     const est = isEmb ? null : measEstimate(x);
-    const range = est && est.hi > 0 ? `${fmtT(est.lo)}–${fmtT(est.hi)}` : "—";
+    const range = est && est.hi > 0 ? speedRange({ tps: est.hi, lo: est.lo, hi: est.hi }) : "—";
     const rangeTip = !est ? "" : est.src !== "llmfit" ? "Rough estimate from the size of your file." : est.scaled ? `Estimate for your ${est.ownQ ? est.ownQ + " " : ""}file${est.ownQ ? "" : " (LM Studio names no quant)"}. llmfit counts its best file ${est.q} (${speedRange(cat.best)} tok/s); the speed is scaled to your file by size.` : `llmfit's estimate for ${est.q}, ${est.ownQ ? "the quant of your file" : "about the size of your file"}.`;
     const best = isEmb ? { text: "", tip: "", warn: "" } : mineBestSetting(x, cat);
     const tipText = best.text;
