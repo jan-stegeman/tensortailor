@@ -27,7 +27,11 @@ built from `6357d55` with all changes of 2026-11-27 and the Monday catalog of 20
   with `fresh_start` is the way out for a damaged stored catalog.
 - Weekly release: a GitHub error or a damaged weekly catalog stops the run instead of using llmfit's older list.
   When the release falls back to llmfit's catalog (none, or older than 8 days), the run shows a warning, and that
-  fallback alone is no reason for a new release.
+  fallback alone is no reason for a new release (`5e9f314`).
+- Weekly release: when a new llmfit version cannot be switched to, built or checked, the run undoes the switch and
+  releases the page with the llmfit it used before, with a warning, instead of failing every week. On an llmfit
+  update, our weekly catalog must also pass the new version's own catalog tests (at least one test must run, also
+  in the Monday catalog run), else the release uses llmfit's own catalog of that version.
 
 ## [2026.11.27] - 2026-11-27
 

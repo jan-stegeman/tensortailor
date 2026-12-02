@@ -161,7 +161,11 @@ change in the page).
   arrived unchanged and stores it (the catalog data itself still comes from llmfit's scraper).
 - **Weekly release:** `.github/workflows/weekly.yml` follows new llmfit releases by itself: it switches the
   engine to the new llmfit tag, builds it, checks that the answers are the same as native llmfit, and only then
-  commits and publishes. When a check fails, nothing is pushed or released. The build runs in a job that can
+  commits and publishes. When a check fails, nothing is pushed or released. If the new llmfit tag cannot be
+  switched to, built or checked (for example when the browser patch no longer fits it), the run undoes the switch,
+  builds with the llmfit it used before, and says so in a warning; the next run tries the new tag again. On such
+  an update, our weekly catalog must also pass the new tag's own catalog tests, or the release uses llmfit's own
+  catalog of that tag. The build runs in a job that can
   only read this repository; a second job, which runs none of llmfit's code, checks that the page arrived
   unchanged and that the new commits only move the llmfit tag forward and refresh the README pictures (in
   `Cargo.lock`, every crate besides llmfit and our own must come from crates.io with a checksum, and none may

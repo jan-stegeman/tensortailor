@@ -3,7 +3,8 @@ name: Weekly release
 # Every Tuesday: follow the newest llmfit release, build, check that the
 # WebAssembly engine gives the same answers as native llmfit, and publish the
 # single HTML file as a GitHub Release. Nothing is pushed or released when a
-# check fails. No release when nothing that goes into the page changed.
+# check fails; only a failure of a NEW llmfit tag falls back to the llmfit we
+# use now, with a warning. No release when nothing that goes into the page changed.
 #
 # Two jobs, so the write token never shares a machine with llmfit's code:
 # - build (contents: read) runs everything that uses llmfit's code (the build,
@@ -47,15 +48,16 @@ jobs:
     permissions:
       contents: read
     outputs:
-      update: ${{ steps.llmfit.outputs.update }}
+      # "false" after a fallback to the current llmfit (a non-empty text, so || takes it).
+      update: ${{ steps.fallback.outputs.update || steps.llmfit.outputs.update }}
       dry: ${{ steps.llmfit.outputs.dry }}
       tag: ${{ steps.ver.outputs.tag }}
       built: ${{ steps.built.outputs.sha }}
       page_sha: ${{ steps.built.outputs.page_sha }}
       page_id: ${{ steps.page.outputs.artifact-id }}
       release: ${{ steps.decide.outputs.release }}
-      catalog_why: ${{ steps.cat.outputs.why }}
-      catalog_sha: ${{ steps.cat.outputs.sha }}
+      catalog_why: ${{ steps.catuse.outputs.why }}
+      catalog_sha: ${{ steps.catuse.outputs.sha }}
       push: ${{ steps.pack.outputs.push }}
       head: ${{ steps.pack.outputs.head }}
       commits_id: ${{ steps.commits.outputs.artifact-id }}
@@ -109,8 +111,12 @@ jobs:
         with:
           toolchain: stable
 
+      # A failure here (for example cargo cannot resolve the new tag) does not stop the run: step "Fall back to
+      # the current llmfit" undoes the switch, so the page can still be released with the llmfit we use now.
       - name: Switch the engine to the new llmfit tag (local commit, pushed only after all checks)
+        id: switch
         if: steps.llmfit.outputs.update == 'true'
+        continue-on-error: true
         env:
           CUR: ${{ steps.llmfit.outputs.current }}
           NEW: ${{ steps.llmfit.outputs.new }}
@@ -132,8 +138,8 @@ jobs:
       # tag, with a warning: only when there is no catalog release (HTTP 404) or ours is older than 8 days.
       # A GitHub error (3 tries) or a stored catalog that does not match its catalog-info.json stops the run:
       # a short error must not make a release with an older model list. A fallback alone is never a reason
-      # for a release (step "Decide on a release"). The release job accepts only these three "why" texts
-      # (WHY_RE).
+      # for a release (step "Decide on a release"). These three "why" texts and the one of step "The model
+      # catalog in use" are the only ones the release job accepts (WHY_RE).
       - name: Choose the model catalog
         id: cat
         env:
@@ -186,6 +192,46 @@ jobs:
           { echo "file=$FILE"; echo "sha=$SHA"; echo "why=$WHY"; } >> "$GITHUB_OUTPUT"
           echo "Model list: $WHY" | tee -a "$GITHUB_STEP_SUMMARY"
 
+      # On an engine update our catalog (made on Monday by the scraper of the llmfit we used until now) must also
+      # pass the catalog tests of the NEW llmfit tag; if not, the first build uses llmfit's own catalog of that
+      # tag. A fallback to the current llmfit (below) uses our catalog again. Network steps get 3 tries; a test
+      # that fails, or no test that ran (an empty filter passes too), gives ok=no.
+      - name: Check our catalog with the new llmfit
+        id: catnew
+        if: steps.switch.outcome == 'success' && steps.cat.outputs.file != ''
+        env:
+          FILE: ${{ steps.cat.outputs.file }}
+        run: |
+          set -euo pipefail
+          # The new tag from the switched Cargo.toml, at the commit Cargo.lock names (as patch-llmfit.sh does).
+          TAG=$(grep -oP 'tag = "\K[^"]+' engine/Cargo.toml)
+          CHK="$RUNNER_TEMP/llmfit-catcheck"
+          OK=no
+          for TRY in 1 2 3; do
+            rm -rf "$CHK"
+            if git clone --quiet --depth 1 --branch "$TAG" https://github.com/AlexsJones/llmfit "$CHK"; then OK=yes; break; fi
+            if [ "$TRY" -lt 3 ]; then sleep $((TRY * 20)); fi
+          done
+          if [ "$OK" != yes ]; then echo "::error::Could not get llmfit $TAG (3 tries). Start the run again later."; exit 1; fi
+          WANT=$(grep -oP "llmfit\?tag=$TAG#\K[0-9a-f]{40}" engine/Cargo.lock)
+          test "$WANT" = "$(git -C "$CHK" rev-parse HEAD)"
+          cp "$FILE" "$CHK/llmfit-core/data/hf_models.json"
+          FETCHED=no
+          for TRY in 1 2 3; do
+            if (cd "$CHK" && cargo fetch); then FETCHED=yes; break; fi
+            if [ "$TRY" -lt 3 ]; then sleep $((TRY * 20)); fi
+          done
+          PASS=no
+          if [ "$FETCHED" = yes ] && (cd "$CHK" && cargo test -p llmfit-core hf_models_) > "$RUNNER_TEMP/catcheck.log" 2>&1 \
+             && [ "$(awk '/^test result: ok\./ {s += $4} END {print s + 0}' "$RUNNER_TEMP/catcheck.log")" -ge 1 ]; then
+            PASS=yes
+            echo "Our weekly catalog passes the catalog tests of llmfit $TAG." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            tail -n 40 "$RUNNER_TEMP/catcheck.log" 2>/dev/null || true
+            echo "::warning::Our weekly catalog does not pass the catalog tests of llmfit $TAG (or they could not run)."
+          fi
+          echo "ok=$PASS" >> "$GITHUB_OUTPUT"
+
       # The version is chosen before the build, so the page can show it (top left, About). It is the release tag:
       # vYYYY.MM.DD, or vYYYY.MM.DD-2, -3 … when that day already has a release.
       - name: Choose the version
@@ -203,11 +249,63 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "Version: $TAG" | tee -a "$GITHUB_STEP_SUMMARY"
 
+      # On an engine update a failure here does not stop the run (see the next two steps).
       - name: Build, compare with native llmfit, make the page
+        id: build
+        if: steps.switch.outcome != 'failure'
+        continue-on-error: ${{ steps.switch.outcome == 'success' }}
+        uses: ./.github/actions/build
+        with:
+          # Our catalog, unless the new llmfit refused it (ok=no): then llmfit's own catalog of the new tag.
+          catalog_file: ${{ steps.catnew.outputs.ok != 'no' && steps.cat.outputs.file || '' }}
+          version: ${{ steps.ver.outputs.tag }}
+
+      # The new llmfit tag could not be switched to, built or checked (for example the browser patch no longer
+      # fits it). Without this, every weekly run would fail until that is fixed, and no change of the page
+      # would be released. So the switch is undone and the page is built with the llmfit we use now; the run
+      # says so in a warning and in its summary, and the next weekly run tries the new tag again.
+      - name: Fall back to the current llmfit
+        id: fallback
+        if: steps.switch.outcome == 'failure' || steps.build.outcome == 'failure'
+        env:
+          BASE: ${{ github.sha }}
+          CUR: ${{ steps.llmfit.outputs.current }}
+          NEW: ${{ steps.llmfit.outputs.new }}
+        run: |
+          set -euo pipefail
+          git reset -q --hard "$BASE"
+          # The first build's outputs are not in git (.gitignore), so the reset keeps them; the build action
+          # does not expect them (for example gzip -k refuses to overwrite a .gz file).
+          rm -rf engine/pkg-node engine/pkg-web engine/pkg-nomod engine/golden-native.json engine/mapcheck-native.json dist
+          echo "update=false" >> "$GITHUB_OUTPUT"
+          echo "::warning::llmfit $NEW could not be used (see the failed step above). This run keeps llmfit $CUR; the next run tries $NEW again."
+          echo "**llmfit $NEW could not be used (see the failed step); built with llmfit $CUR instead.**" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Build again with the current llmfit
+        if: steps.fallback.outcome == 'success'
         uses: ./.github/actions/build
         with:
           catalog_file: ${{ steps.cat.outputs.file }}
           version: ${{ steps.ver.outputs.tag }}
+
+      # The catalog the page was really built with, for the release text and step "Decide on a release".
+      - name: The model catalog in use
+        id: catuse
+        env:
+          FB: ${{ steps.fallback.outcome }}
+          NEWOK: ${{ steps.catnew.outputs.ok }}
+          NEW: ${{ steps.llmfit.outputs.new }}
+          FILE: ${{ steps.cat.outputs.file }}
+          SHA: ${{ steps.cat.outputs.sha }}
+          WHY: ${{ steps.cat.outputs.why }}
+        run: |
+          set -euo pipefail
+          if [ "$FB" != success ] && [ "$NEWOK" = no ]; then
+            FILE=""; SHA=""; WHY="llmfit's own catalog of the tag (our weekly catalog does not pass the checks of llmfit $NEW)"
+            echo "::warning::Model list: $WHY."
+          fi
+          { echo "file=$FILE"; echo "sha=$SHA"; echo "why=$WHY"; } >> "$GITHUB_OUTPUT"
+          echo "Model list in the page: $WHY" | tee -a "$GITHUB_STEP_SUMMARY"
 
       # The commit the page was built from: the release points at it (the README picture commit that may
       # follow changes only docs/). The SHA-256 of the page lets the release job check what it receives.
@@ -240,9 +338,9 @@ jobs:
         id: decide
         env:
           GH_TOKEN: ${{ github.token }}
-          UPDATE: ${{ steps.llmfit.outputs.update }}
+          UPDATE: ${{ steps.fallback.outputs.update || steps.llmfit.outputs.update }}
           DRY: ${{ steps.llmfit.outputs.dry }}
-          CATALOG_SHA: ${{ steps.cat.outputs.sha }}
+          CATALOG_SHA: ${{ steps.catuse.outputs.sha }}
         run: |
           set -euo pipefail
           LAST=$(gh release list --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // ""')
@@ -328,6 +426,16 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
+      # A test run with input llmfit_tag asks "does this tag work?": if it fell back, the answer is no, so the run
+      # ends red here (after the fallback build, which is tested that way too). Such a run is always a dry run.
+      - name: A tested llmfit tag that could not be used fails the run
+        if: inputs.llmfit_tag != '' && steps.fallback.outcome == 'success'
+        env:
+          NEW: ${{ steps.llmfit.outputs.new }}
+        run: |
+          echo "::error::llmfit $NEW could not be used (see the failed step above); the fallback build with the current llmfit worked."
+          exit 1
+
   release:
     needs: build
     if: needs.build.outputs.dry != 'true' && (needs.build.outputs.release == 'true' || needs.build.outputs.push == 'true')
@@ -385,8 +493,8 @@ jobs:
           [[ "$PAGE_SHA" =~ ^[0-9a-f]{64}$ ]] || fail "Bad page SHA-256 from the build job."
           [[ "$TAG" =~ ^v[0-9]{4}\.[0-9]{2}\.[0-9]{2}(-[0-9]+)?$ ]] || fail "Bad version from the build job: $TAG"
           [[ -z "$CATALOG_SHA" || "$CATALOG_SHA" =~ ^[0-9a-f]{64}$ ]] || fail "Bad catalog SHA-256 from the build job."
-          # Exactly the three texts of the build job's step "Choose the model catalog" (keep both in step).
-          WHY_RE="^(llmfit's own catalog of the tag \((no weekly catalog found|our weekly catalog is -?[0-9]+ days old)\)|our weekly catalog of [0-9]{4}-[0-9]{2}-[0-9]{2} \(-?[0-9]+ entries, made with llmfit's own scraper\))$"
+          # Exactly the four texts of the build job's step "Choose the model catalog" (keep both in step).
+          WHY_RE="^(llmfit's own catalog of the tag \((no weekly catalog found|our weekly catalog is -?[0-9]+ days old|our weekly catalog does not pass the checks of llmfit v[0-9]+\.[0-9]+\.[0-9]+)\)|our weekly catalog of [0-9]{4}-[0-9]{2}-[0-9]{2} \(-?[0-9]+ entries, made with llmfit's own scraper\))$"
           [[ "$CATALOG_WHY" =~ $WHY_RE ]] || fail "Bad catalog text from the build job."
 
           # The page artifact: exactly these two plain files, and the page the build job took the SHA-256 of.

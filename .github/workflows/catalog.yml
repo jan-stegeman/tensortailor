@@ -208,9 +208,16 @@ jobs:
         with:
           toolchain: stable
 
+      # An empty test filter passes too (for example after llmfit renames its tests), so at least one test
+      # must have run.
       - name: llmfit's checks - catalog schema and known hybrid KV
         working-directory: vendor/llmfit
-        run: cargo test -p llmfit-core hf_models_
+        run: |
+          set -euo pipefail
+          cargo test -p llmfit-core hf_models_ 2>&1 | tee "$RUNNER_TEMP/hf-tests.log"
+          RAN=$(awk '/^test result: ok\./ {s += $4} END {print s + 0}' "$RUNNER_TEMP/hf-tests.log")
+          echo "llmfit's catalog tests that ran: $RAN" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$RAN" -lt 1 ]; then echo "::error::No catalog test of llmfit ran (filter hf_models_): check the test names."; exit 1; fi
 
       - name: Our check - the catalog did not shrink
         id: size
