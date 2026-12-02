@@ -442,8 +442,8 @@ checksum = "4744e383959f0db86ede514b809b1c53251889093803c05267acc7d4e7030d70"
 
 [[package]]
 name = "llmfit-core"
-version = "1.1.21"
-source = "git+https://github.com/AlexsJones/llmfit?tag=v1.1.21#03dab27ef946baa53dc679d38030cd01c59236ae"
+version = "1.1.22"
+source = "git+https://github.com/AlexsJones/llmfit?tag=v1.1.22#7722b49fad6530540e19e5d4443048e8e42ddd4d"
 dependencies = [
  "base64",
  "dirs",

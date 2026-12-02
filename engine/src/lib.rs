@@ -21,7 +21,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
 
 /// The llmfit release this engine is built from. Must match the tag in Cargo.toml.
-pub const LLMFIT_REF: &str = "v1.1.21";
+pub const LLMFIT_REF: &str = "v1.1.22";
 
 /// Hardware as typed or imported on the page.
 #[derive(Debug, Clone, Deserialize)]
@@ -135,6 +135,8 @@ pub fn specs_from(hw: &HardwareInput) -> SystemSpecs {
         gpus,
         cluster_mode: false,
         cluster_node_count: 0,
+        // One machine, no cluster: llmfit's own hardware override leaves it empty too.
+        cluster_node_gpu_counts: Vec::new(),
     }
 }
 

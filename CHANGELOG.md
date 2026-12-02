@@ -41,6 +41,9 @@ built from `6357d55` with all changes of 2026-11-27 and the Monday catalog of 20
   in the model details;
   the compact list, the plan and the quantization ladder are only checked to run. A weekly release with our own
   catalog compares with a native build of the same browser copy; every push compares with the original llmfit.
+- The engine follows llmfit v1.1.22. llmfit's hardware description gained a list of GPUs per cluster node; for one
+  PC TensorTailor leaves it empty, as llmfit's own hardware override does. From now on the Monday catalog run uses
+  the v1.1.22 scraper and its catalog tests (which now also expect Amazon's three Ergo checkpoints).
 
 ## [2026.11.27] - 2026-11-27
 
