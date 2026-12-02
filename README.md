@@ -148,9 +148,12 @@ change in the page).
   real GGUF header that the page has read (`setExtraModelsAndFills`: never a value llmfit has, never when the
   file disagrees), so the memory for the context is exact instead of a rough rule.
 - **Model list:** every Monday `.github/workflows/catalog.yml` runs llmfit's own scraper (same llmfit version as
-  the engine) and stores a fresh catalog as the pre-release `catalog`, after llmfit's own checks. The Tuesday
-  release uses it; if it is missing, old or failed, the release uses llmfit's own catalog. The release notes say
-  which one. Rows that llmfit itself cannot read (for example a context of 100 billion tokens) are taken out and
+  the engine) and stores a fresh catalog as the pre-release `catalog`, after llmfit's own checks. Each run starts
+  from our previous catalog; if GitHub cannot hand it over, the run stops instead of starting from llmfit's
+  smaller list (a run by hand with `fresh_start` is the way out for a damaged catalog). The Tuesday release uses
+  it; if there is none or it is older than 8 days, the release uses llmfit's own catalog, with a warning, and
+  that alone is no reason for a new release. A GitHub error or a damaged catalog stops the release run. The
+  release notes say which catalog was used. Rows that llmfit itself cannot read (for example a context of 100 billion tokens) are taken out and
   listed in the run summary. The engine merges re-uploads of the same model into one row and keeps the newest
   date of them all, so `web/build.mjs` also stores each repo's own release date (and the number of catalog rows)
   from the catalog file; the page shows that date ("released", NEW). The scraper and llmfit's checks run in a job

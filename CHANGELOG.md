@@ -20,6 +20,15 @@ built from `6357d55` with all changes of 2026-11-27 and the Monday catalog of 20
 - Files tab: a **?** after each file name opens a list of what the parts of that name usually mean (read from the
   name only), with a link to the Help part. It has its own Help row. Test `tools/test-filename-parts.json`.
 
+### Fixed (after the release; in the next one)
+
+- Weekly catalog: a short GitHub error can no longer replace our catalog by llmfit's smaller one. Only "no catalog
+  release yet" starts from llmfit's catalog; any other failure to read ours stops the run (3 tries). A run by hand
+  with `fresh_start` is the way out for a damaged stored catalog.
+- Weekly release: a GitHub error or a damaged weekly catalog stops the run instead of using llmfit's older list.
+  When the release falls back to llmfit's catalog (none, or older than 8 days), the run shows a warning, and that
+  fallback alone is no reason for a new release.
+
 ## [2026.11.27] - 2026-11-27
 
 ### Added

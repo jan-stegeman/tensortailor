@@ -5,7 +5,13 @@ name: Weekly catalog
 # on from our previous catalog. llmfit's own checks run on the result. If all
 # pass, the catalog is stored as assets of the fixed pre-release "catalog"
 # (not in git: 17 MB per week). The Tuesday release (weekly.yml) uses it, and
-# falls back to llmfit's own catalog when it is missing, old, or failed.
+# falls back to llmfit's own catalog only when there is none or it is old.
+#
+# A short GitHub error must never replace our catalog by a smaller one: only
+# "no catalog release yet" (HTTP 404) starts from llmfit's catalog; any other
+# failure to read our stored catalog stops the run. If a store job failed while
+# uploading, re-run that failed job first (its artifact is kept 7 days). The
+# last way out for a damaged stored catalog is a run by hand with "fresh_start".
 #
 # Two jobs, so the write token never shares a machine with llmfit's code:
 # - scrape (contents: read) runs the scraper and all of llmfit's checks, and hands
@@ -28,6 +34,10 @@ on:
         description: "Store the result as the 'catalog' release (off = test only)"
         type: boolean
         default: true
+      fresh_start:
+        description: "Start from llmfit's own catalog, not from our stored one (only when ours is damaged)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -67,20 +77,63 @@ jobs:
 
       # Python runs with -I here: the working folder is llmfit's checkout, and -I keeps files there
       # (such as a json.py) out of Python's import path.
+      # Only HTTP 404 ("no catalog release yet") starts from llmfit's catalog. A GitHub error (3 tries) or a
+      # stored catalog that is incomplete or does not match its catalog-info.json stops the run, so the
+      # "did not shrink" check below always compares with our own previous catalog.
       - name: Start from our previous catalog (or llmfit's)
         id: base
         working-directory: vendor/llmfit
         env:
           GH_TOKEN: ${{ github.token }}
+          FRESH: ${{ inputs.fresh_start || false }}
         run: |
           set -euo pipefail
           mkdir -p data
           BASE="llmfit $(grep -oP 'tag = "\K[^"]+' "$GITHUB_WORKSPACE/engine/Cargo.toml")"
-          if gh release download catalog -R "$GITHUB_REPOSITORY" -D prev -p hf_models.json -p gguf_sources_cache.json -p release_date_cache.json -p catalog-info.json 2>/dev/null \
-             && python3 -I -m json.tool prev/hf_models.json > /dev/null; then
+          STATE=none
+          if [ "$FRESH" = "true" ]; then
+            echo "::warning::fresh_start: this run starts from llmfit's own catalog, not from our stored one."
+          else
+            STATE=error
+            for TRY in 1 2 3; do
+              if gh api "repos/$GITHUB_REPOSITORY/releases/tags/catalog" --jq .id > /dev/null 2> "$RUNNER_TEMP/gh-err"; then STATE=found; break; fi
+              if grep -q '(HTTP 404)' "$RUNNER_TEMP/gh-err"; then STATE=none; break; fi
+              cat "$RUNNER_TEMP/gh-err" >&2
+              if [ "$TRY" -lt 3 ]; then sleep $((TRY * 20)); fi
+            done
+          fi
+          if [ "$STATE" = error ]; then
+            echo "::error::Could not ask GitHub for the 'catalog' release (3 tries). Our catalog is not replaced; start the run again later."
+            exit 1
+          fi
+          if [ "$STATE" = found ]; then
+            OK=no
+            for TRY in 1 2 3; do
+              rm -rf prev
+              if gh release download catalog -R "$GITHUB_REPOSITORY" -D prev -p hf_models.json -p gguf_sources_cache.json -p release_date_cache.json -p catalog-info.json; then OK=yes; break; fi
+              if [ "$TRY" -lt 3 ]; then sleep $((TRY * 20)); fi
+            done
+            if [ "$OK" != yes ]; then
+              echo "::error::Could not download our stored catalog (3 tries). It is not replaced; start the run again later. If the 'catalog' release lost its files in a failed store job, re-run that job, or run this workflow by hand with fresh_start."
+              exit 1
+            fi
+            python3 -I - <<'PY' || { echo "::error::Our stored catalog is incomplete or damaged (see the line above), so it is not used or replaced. If the last store job failed, re-run it; else run this workflow by hand with fresh_start."; exit 1; }
+          import hashlib, json, sys
+          try:
+              info = json.load(open("prev/catalog-info.json", encoding="utf-8"))
+              raw = open("prev/hf_models.json", "rb").read()
+              rows = json.loads(raw)
+          except (OSError, ValueError) as e:
+              sys.exit(f"Cannot read the stored catalog: {e}")
+          if not isinstance(info, dict) or not isinstance(rows, list) or hashlib.sha256(raw).hexdigest() != info.get("sha256") \
+                  or type(info.get("models")) is not int or len(rows) != info["models"]:
+              sys.exit("The stored hf_models.json does not match its catalog-info.json.")
+          PY
             cp prev/hf_models.json llmfit-core/data/hf_models.json
             for f in gguf_sources_cache.json release_date_cache.json; do [ -f "prev/$f" ] && cp "prev/$f" "data/$f" || true; done
             BASE="our catalog of $(python3 -I -c 'import json; print(json.load(open("prev/catalog-info.json"))["built"])' 2>/dev/null || echo '?')"
+          elif [ "$FRESH" != "true" ]; then
+            echo "No 'catalog' release yet: starting from llmfit's own catalog."
           fi
           N=$(python3 -I -c 'import json; print(len(json.load(open("llmfit-core/data/hf_models.json"))))')
           echo "base=$BASE" >> "$GITHUB_OUTPUT"

@@ -128,32 +128,61 @@ jobs:
           git commit -m "chore(engine): follow llmfit $NEW" -m "Weekly run: same answers as native llmfit checked before the push."
           git --no-pager show --stat HEAD
 
-      # Our weekly catalog (catalog.yml, Monday) when it is fresh and intact,
-      # else llmfit's own catalog of the tag. The release job accepts only these four "why" texts (WHY_RE).
+      # Our weekly catalog (catalog.yml, Monday) when it is fresh and intact, else llmfit's own catalog of the
+      # tag, with a warning: only when there is no catalog release (HTTP 404) or ours is older than 8 days.
+      # A GitHub error (3 tries) or a stored catalog that does not match its catalog-info.json stops the run:
+      # a short error must not make a release with an older model list. A fallback alone is never a reason
+      # for a release (step "Decide on a release"). The release job accepts only these three "why" texts
+      # (WHY_RE).
       - name: Choose the model catalog
         id: cat
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          mkdir -p catalog
           FILE=""; SHA=""; WHY="llmfit's own catalog of the tag (no weekly catalog found)"
-          if gh release download catalog -D catalog -p hf_models.json -p catalog-info.json 2>/dev/null; then
-            eval "$(python3 - <<'PY'
-          import datetime, hashlib, json
-          info = json.load(open("catalog/catalog-info.json"))
-          sha = hashlib.sha256(open("catalog/hf_models.json", "rb").read()).hexdigest()
-          built = datetime.datetime.strptime(info["built"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)
+          STATE=error
+          for TRY in 1 2 3; do
+            if gh api "repos/$GITHUB_REPOSITORY/releases/tags/catalog" --jq .id > /dev/null 2> "$RUNNER_TEMP/gh-err"; then STATE=found; break; fi
+            if grep -q '(HTTP 404)' "$RUNNER_TEMP/gh-err"; then STATE=none; break; fi
+            cat "$RUNNER_TEMP/gh-err" >&2
+            if [ "$TRY" -lt 3 ]; then sleep $((TRY * 20)); fi
+          done
+          if [ "$STATE" = error ]; then echo "::error::Could not ask GitHub for the 'catalog' release (3 tries). Start the run again later."; exit 1; fi
+          if [ "$STATE" = found ]; then
+            OK=no
+            for TRY in 1 2 3; do
+              rm -rf catalog; mkdir -p catalog
+              if gh release download catalog -D catalog -p hf_models.json -p catalog-info.json; then OK=yes; break; fi
+              if [ "$TRY" -lt 3 ]; then sleep $((TRY * 20)); fi
+            done
+            if [ "$OK" != yes ]; then echo "::error::Could not download our weekly catalog (3 tries). Start the run again later. If the 'catalog' release lost its files in a failed store job, re-run that job (or run catalog.yml by hand with fresh_start) first."; exit 1; fi
+            VALS=$(python3 -I - <<'PY'
+          import datetime, hashlib, json, sys
+          try:
+              info = json.load(open("catalog/catalog-info.json", encoding="utf-8"))
+              raw = open("catalog/hf_models.json", "rb").read()
+              rows = json.loads(raw)
+              built = datetime.datetime.strptime(info["built"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)
+          except (OSError, ValueError, KeyError, TypeError) as e:
+              sys.exit(f"Cannot read our weekly catalog: {e!r}")
+          sha = hashlib.sha256(raw).hexdigest()
+          n = len(rows) if isinstance(rows, list) else -1
+          if sha != info.get("sha256") or type(info.get("models")) is not int or n != info["models"]:
+              sys.exit("Our weekly hf_models.json does not match its catalog-info.json.")
           age = (datetime.datetime.now(datetime.timezone.utc) - built).days
-          print(f'OK={"yes" if sha == info["sha256"] else "no"} AGE={age} N={int(info["models"])} BUILT={info["built"][:10]} CSHA={sha}')
+          print(f"AGE={age} N={n} BUILT={built:%Y-%m-%d} CSHA={sha}")
           PY
-          )"
-            if [ "$OK" = yes ] && [ "$AGE" -le 8 ]; then
+            ) || { echo "::error::Our weekly catalog is damaged or half uploaded (see the line above). Re-run the failed store job of the last catalog run, or run catalog.yml by hand; then start this run again."; exit 1; }
+            eval "$VALS"
+            if [ "$AGE" -le 8 ]; then
               FILE="$GITHUB_WORKSPACE/catalog/hf_models.json"; SHA="$CSHA"
               WHY="our weekly catalog of $BUILT ($N entries, made with llmfit's own scraper)"
-            elif [ "$OK" != yes ]; then WHY="llmfit's own catalog of the tag (our weekly catalog failed its SHA-256 check)"
-            else WHY="llmfit's own catalog of the tag (our weekly catalog is $AGE days old)"; fi
+            else
+              WHY="llmfit's own catalog of the tag (our weekly catalog is $AGE days old)"
+            fi
           fi
+          [ -n "$FILE" ] || echo "::warning::Model list: $WHY. Check the Monday run of catalog.yml."
           { echo "file=$FILE"; echo "sha=$SHA"; echo "why=$WHY"; } >> "$GITHUB_OUTPUT"
           echo "Model list: $WHY" | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -218,13 +247,22 @@ jobs:
           set -euo pipefail
           LAST=$(gh release list --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // ""')
           LAST_CATALOG=""
-          if [ -n "$LAST" ]; then LAST_CATALOG=$(gh release view "$LAST" --json body --jq .body | grep -oP 'Catalog SHA-256: `\K[0-9a-f]{64}' || true); fi
+          # The body first, so a GitHub error stops the step instead of looking like "no catalog in $LAST".
+          if [ -n "$LAST" ]; then
+            LAST_BODY=$(gh release view "$LAST" --json body --jq .body)
+            LAST_CATALOG=$(printf '%s\n' "$LAST_BODY" | grep -oP 'Catalog SHA-256: `\K[0-9a-f]{64}' || true)
+          fi
+          # A fallback to llmfit's own catalog (CATALOG_SHA empty) counts as "no new catalog": by itself it would
+          # only replace the model list of the last release by an older one.
+          CAT_NEW=false
+          if [ -n "$CATALOG_SHA" ] && [ "$CATALOG_SHA" != "$LAST_CATALOG" ]; then CAT_NEW=true; fi
           RELEASE=true
           WHY="new build"
           if [ "$DRY" = "true" ]; then
             RELEASE=false; WHY="dry run"
-          elif [ "$UPDATE" != "true" ] && [ -n "$LAST" ] && [ "$CATALOG_SHA" = "$LAST_CATALOG" ] && git diff --quiet "$LAST" HEAD -- engine web .github/actions; then
+          elif [ "$UPDATE" != "true" ] && [ -n "$LAST" ] && [ "$CAT_NEW" = false ] && git diff --quiet "$LAST" HEAD -- engine web .github/actions; then
             RELEASE=false; WHY="nothing in engine/, web/, the build or the catalog changed since $LAST"
+            if [ -z "$CATALOG_SHA" ] && [ -n "$LAST_CATALOG" ]; then WHY="$WHY (a fallback to llmfit's older catalog is no reason for a release)"; fi
           fi
           echo "release=$RELEASE" >> "$GITHUB_OUTPUT"
           echo "Release: $RELEASE ($WHY). Last release: ${LAST:-none}." | tee -a "$GITHUB_STEP_SUMMARY"
@@ -347,8 +385,8 @@ jobs:
           [[ "$PAGE_SHA" =~ ^[0-9a-f]{64}$ ]] || fail "Bad page SHA-256 from the build job."
           [[ "$TAG" =~ ^v[0-9]{4}\.[0-9]{2}\.[0-9]{2}(-[0-9]+)?$ ]] || fail "Bad version from the build job: $TAG"
           [[ -z "$CATALOG_SHA" || "$CATALOG_SHA" =~ ^[0-9a-f]{64}$ ]] || fail "Bad catalog SHA-256 from the build job."
-          # Exactly the four texts of the build job's step "Choose the model catalog" (keep both in step).
-          WHY_RE="^(llmfit's own catalog of the tag \((no weekly catalog found|our weekly catalog failed its SHA-256 check|our weekly catalog is -?[0-9]+ days old)\)|our weekly catalog of [0-9]{4}-[0-9]{2}-[0-9]{2} \(-?[0-9]+ entries, made with llmfit's own scraper\))$"
+          # Exactly the three texts of the build job's step "Choose the model catalog" (keep both in step).
+          WHY_RE="^(llmfit's own catalog of the tag \((no weekly catalog found|our weekly catalog is -?[0-9]+ days old)\)|our weekly catalog of [0-9]{4}-[0-9]{2}-[0-9]{2} \(-?[0-9]+ entries, made with llmfit's own scraper\))$"
           [[ "$CATALOG_WHY" =~ $WHY_RE ]] || fail "Bad catalog text from the build job."
 
           # The page artifact: exactly these two plain files, and the page the build job took the SHA-256 of.
