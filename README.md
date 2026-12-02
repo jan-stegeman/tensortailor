@@ -47,6 +47,10 @@ as WebAssembly. Every build checks that the page gives exactly the same answers 
   *uncensored*, *base*, *distill*, *merge* … The Overview tab says what such a word in the name means (**Name
   says**), and the Help part **Words in model names** explains them all, with the good and bad sides of the
   "uncensored" versions. The filter **Hide uncensored versions** hides models whose name says so.
+- **Read a file name.** A GGUF file name such as `Qwen3.8-27B-Instruct-UD-Q4_K_M.gguf` says the model family, the
+  size, the training, the compression and the file type. The Help part **Reading a model file name** explains each
+  part with a numbered example and shows what the quant saves (27B at F16 is 54 GB of weights, at Q4_K_M about
+  16.4 GB). In the Files tab, the **?** after a file name lists what the parts of that name usually mean.
 - **Compare.** Tick 2 to 4 models and press **Compare**, or let them fight in **Battle**.
 - **Stay up to date.** **Tools** (top right) → **Catalog** → **Fetch new models** adds the newest models from
   Hugging Face. Or paste any Hugging Face link in the search box and press Enter.
@@ -203,6 +207,7 @@ use made-up demo data.
 | `tools/test-sha256.mjs` | Checks the page's SHA-256 against Node's crypto and measures its speed |
 | `tools/test-downloads.json` | Download test: pause, reload, resume, join, SHA-256, damaged file, Download again, parts check, no overwrite, remove (run with `CDP_SERVE_DIR`) |
 | `tools/test-review2.json` | The fixes of the second review: GGUF header values as data, release dates, memory labels at every width, config.json requests, hardware import, Run commands, KV choice, file matching, Measure |
+| `tools/test-filename-parts.json` | Reading a model file name: the parts of 16 real file names and what they mean, the **?** list in the Files tab (open, close, kept after a redraw, full width), the Help part and its search, 1100 px and dark |
 | `tools/test-name-words.json` | Words in model names: which names get a "Name says" line, the filter "Hide uncensored versions", the Help link |
 | `tools/test-help-audit.json` | The Help audit of 2026-11-13: memory bar to scale with orange stripes, and the Help texts that were fixed or added |
 | `tools/test-screen-review.json` | The screen review before going public (1366 × 768): the panel's drag line on its edge, the list keeps all its columns, sizes and memory labels never cut, long names, file names, the "Selected:" strip, My models while measuring, Downloads sizes |

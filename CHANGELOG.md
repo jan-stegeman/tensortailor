@@ -12,6 +12,14 @@ built from `6357d55` with all changes of 2026-11-27 and the Monday catalog of 20
 
 - The README pictures were taken again for the release (`fcab13d`).
 
+### Added (after the release; in the next one)
+
+- Help part **Reading a model file name**: a numbered example (`Qwen3.8-27B-Instruct-UD-Q4_K_M.gguf`) with a card
+  per part, the weight sizes of F16 and Q4_K_M for 27B (54 GB and about 16.4 GB), and the other parts you may see
+  (MoE `A95B`, i-quants, F16/BF16/F32, MXFP4, `mmproj`, split parts, `-GGUF`, MTP).
+- Files tab: a **?** after each file name opens a list of what the parts of that name usually mean (read from the
+  name only), with a link to the Help part. It has its own Help row. Test `tools/test-filename-parts.json`.
+
 ## [2026.11.27] - 2026-11-27
 
 ### Added

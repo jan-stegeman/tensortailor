@@ -934,6 +934,25 @@ input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px 
 #dlgHelp .dlg-body { grid-row: 2; max-height: none; overflow: auto; padding: 20px 28px; }
 .help h3 { font: 650 16px var(--display); letter-spacing: -.01em; margin-top: 24px; }
 .help-none { color: var(--muted); font-size: 13.5px; }
+/* Help "Reading a model file name": a numbered example name, a card per part, and the memory it saves (house style
+   component "Name parts"). */
+.nameparts { margin: 10px 0 14px; padding: 16px 18px 18px; background: var(--panel-2); box-shadow: var(--elev); border-radius: 12px; }
+.np-line { display: flex; flex-wrap: wrap; align-items: flex-end; font: 500 18px/1.2 var(--mono); padding-top: 22px; }
+.np-part { position: relative; padding: 0 1px 6px; color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
+.np-sep { color: var(--faint); padding: 0 2px 6px; }
+.np-n { position: absolute; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); color: var(--accent-text); font: 650 11px/18px var(--font); text-align: center; }
+.np-part .np-n { left: 50%; top: -22px; transform: translateX(-50%); }
+.np-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+.np-card { position: relative; padding: 9px 12px 10px 40px; background: var(--panel); box-shadow: var(--elev); border-radius: 10px; font-size: 12.5px; color: var(--muted); }
+.np-card .np-n { left: 12px; top: 10px; width: 20px; height: 20px; font-size: 11.5px; line-height: 20px; }
+.np-card code { display: block; font: 600 13px var(--mono); color: var(--accent); margin-bottom: 1px; background: none; padding: 0; }
+.np-card b { color: var(--text); font-weight: 600; }
+.np-mem { margin-top: 14px; display: grid; grid-template-columns: 116px minmax(0, 1fr) 64px; gap: 6px 10px; align-items: center; font-size: 12.5px; color: var(--muted); }
+.np-mem code { font: 600 12.5px var(--mono); color: var(--text); background: none; padding: 0; }
+.np-bar { height: 10px; border-radius: 5px; background: var(--sunken); overflow: hidden; }
+.np-bar i { display: block; height: 100%; border-radius: 5px; }
+.np-mem .r { text-align: right; font-variant-numeric: tabular-nums; color: var(--text); }
+.help .np-note { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); }
 
 /* ==== the token key in the header (grey = no token, green = set) ==== */
 .btn.icon.key.on { color: var(--perfect); }
@@ -952,6 +971,15 @@ input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px 
 .link-copy svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .fsub { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; margin-top: 3px; font-size: 11.5px; }
 .fsub .rec { margin-left: 0; }
+.fline button.q { flex: none; margin-left: 2px; }
+/* The "?" after a file name: what each part of that name usually means. */
+.files-t tr.fparts-row td { border-top: 0; padding-top: 0; }
+.fparts { padding: 8px 10px; border-radius: 8px; background: var(--accent-soft); font-size: 12.5px; color: var(--text); }
+.fparts dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; margin: 0; }
+.fparts dt { font: 600 12px var(--mono); color: var(--accent); white-space: nowrap; }
+.fparts dd { margin: 0; color: var(--muted); }
+.fparts p { margin: 0 0 4px; color: var(--muted); font-size: 12px; }
+.fparts .ov-help { margin-top: 4px; }
 .files-t .hash { margin-top: 3px; }
 .checks .btn.ghost.small { height: 24px; padding: 0 6px; color: var(--accent); font-size: 12px; }
 /* ==== Overview without a second verdict, a short Run intro ==== */
@@ -1121,7 +1149,7 @@ details.by-hand .hint { margin-top: 6px; }
   /* Files tab: each file takes two lines (the name over the whole width, then the fit label and Download), so a
      name keeps its quant instead of "Dee…2.gg…". The "Fits here" head stays for screen readers only. */
   #detail .files-t tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
-  #detail .files-t td.fcell { grid-column: 1 / -1; }
+  #detail .files-t td.fcell, #detail .files-t tr.fparts-row td { grid-column: 1 / -1; }
   #detail .files-t td.fit-cell { grid-column: 1; }
   #detail .files-t td.r { grid-column: 2; justify-self: end; }
   #detail .files-t td:nth-child(2), #detail .files-t td:nth-child(3) { width: auto; }
@@ -1409,6 +1437,40 @@ details.by-hand .hint { margin-top: 6px; }
       <dt><span class="chip vllm">vLLM</span> and others</dt><dd>The model needs another engine than llama.cpp (the label names it: vLLM or MLX); LM Studio on Windows cannot run it.</dd>
     </dl>
 
+    <h3 id="help-filename">Reading a model file name</h3>
+    <p>A GGUF file name is a short label. Read it from left to right: which model, how big, how it was trained and how much it was compressed. In the Files tab, the <b>?</b> after a file name explains the parts of that name.</p>
+    <div class="nameparts">
+      <p class="sr-only">Example: Qwen3.8-27B-Instruct-UD-Q4_K_M.gguf, in six parts.</p>
+      <div class="np-line" aria-hidden="true"><span class="np-part"><span class="np-n">1</span>Qwen3.8</span><span class="np-sep">-</span><span class="np-part"><span class="np-n">2</span>27B</span><span class="np-sep">-</span><span class="np-part"><span class="np-n">3</span>Instruct</span><span class="np-sep">-</span><span class="np-part"><span class="np-n">4</span>UD</span><span class="np-sep">-</span><span class="np-part"><span class="np-n">5</span>Q4_K_M</span><span class="np-sep">.</span><span class="np-part"><span class="np-n">6</span>gguf</span></div>
+      <div class="np-grid">
+        <div class="np-card"><span class="np-n" aria-hidden="true">1</span><code>Qwen3.8</code><b>Model family and version.</b> The maker's series (Llama, Qwen, Gemma, Mistral …) and its generation.</div>
+        <div class="np-card"><span class="np-n" aria-hidden="true">2</span><code>27B</code><b>Size.</b> 27 billion parameters. More is usually smarter, but needs more memory and runs slower.</div>
+        <div class="np-card"><span class="np-n" aria-hidden="true">3</span><code>Instruct</code><b>Training.</b> Follows instructions and chats. <b>Base</b> only continues text; <b>Thinking</b> reasons first.</div>
+        <div class="np-card"><span class="np-n" aria-hidden="true">4</span><code>UD</code><b>How it was compressed.</b> Unsloth Dynamic: keeps the sensitive layers more precise.</div>
+        <div class="np-card"><span class="np-n" aria-hidden="true">5</span><code>Q4_K_M</code><b>Quant.</b> About 4.85 bits per weight: Q4 = 4-bit, K = the k-quant method, M = a medium mix.</div>
+        <div class="np-card"><span class="np-n" aria-hidden="true">6</span><code>gguf</code><b>File type.</b> The file type of LM Studio, llama.cpp and Ollama.</div>
+      </div>
+      <div class="np-mem">
+        <span><code>F16</code> (16 bits)</span><span class="np-bar" aria-hidden="true"><i style="width:100%;background:var(--data)"></i></span><span class="r">54 GB</span>
+        <span><code>Q4_K_M</code> (4.85 bits)</span><span class="np-bar" aria-hidden="true"><i class="seg-w" style="width:30.3%"></i></span><span class="r">16.4 GB</span>
+      </div>
+      <p class="np-note">The weights of this 27B model (27 billion × bits ÷ 8). The KV cache (for the context) and the engine come on top; TensorTailor adds them for you (see "The memory bar"). A UD file can be a little larger or smaller than a plain Q4_K_M, and the name is only what the uploader typed.</p>
+    </div>
+    <p class="help-grp"><b>Other parts you may see</b></p>
+    <dl>
+      <dt>2.4T-A95B · 30B-A3B</dt><dd>A mixture of experts: 2.4 trillion parameters in all, of which about 95 billion work per token. All of them must still fit in VRAM and RAM together (see MoE offload).</dd>
+      <dt>IQ4_XS · IQ3_M</dt><dd>I-quants: a newer kind of quant that loses less quality at the same small size, but often runs a little slower on the CPU.</dd>
+      <dt>Q8_0 · Q4_0</dt><dd>The older, simple quants: Q8_0 (about 8.5 bits per weight) is close to the original quality.</dd>
+      <dt>F16 · BF16 · F32</dt><dd>Not compressed: 16 or 32 bits per weight. The biggest files, with the original quality.</dd>
+      <dt>MXFP4</dt><dd>A 4-bit format that some new models (gpt-oss) are released in.</dd>
+      <dt>i1 · imatrix</dt><dd>Compressed with an importance matrix, which keeps the important weights more precise (see "Words in model names").</dd>
+      <dt>mmproj-…gguf</dt><dd>The vision projector: a second file that a model needs to read images in LM Studio (see the Vision icon).</dd>
+      <dt>-00001-of-00003</dt><dd>One part of a split file. You need all the parts; Download takes them together.</dd>
+      <dt>…-GGUF (repo name)</dt><dd>The repo holds GGUF copies of another model, often made by someone else.</dd>
+      <dt>MTP</dt><dd>The file keeps the multi-token prediction layers (see the MTP label).</dd>
+      <dt>More words</dt><dd>Heretic, abliterated, Distill, merge and more: see "Words in model names" below.</dd>
+    </dl>
+
     <h3 id="help-names">Words in model names</h3>
     <p>Many models on Hugging Face are copies of a known model that someone changed. The name tells how. For some of these words (abliterated, Heretic, uncensored, derestricted, NSFW, Dolphin, role-play, base, distill, merge), the detail panel (tab Overview) shows a line <b>Name says</b>. It reads only the name, not the model. A changed copy has the same size and speed as the original, so TensorTailor's numbers stay the same.</p>
     <p class="help-grp"><b>Fewer refusals ("uncensored")</b></p>
@@ -1439,7 +1501,7 @@ details.by-hand .hint { margin-top: 6px; }
     <dl>
       <dt>8B · 70B</dt><dd>Billions of parameters (see "The columns").</dd>
       <dt>A3B</dt><dd>A mixture of experts: "30B-A3B" has 30 billion parameters, of which 3 billion work per word. Fast for its size, but the whole model must fit in VRAM and RAM together (see MoE offload).</dd>
-      <dt>GGUF · Q4_K_M · Q8_0</dt><dd>GGUF is the file type LM Studio uses; Q4_K_M and the like are the quantizations (see "Best file").</dd>
+      <dt>GGUF · Q4_K_M · Q8_0</dt><dd>GGUF is the file type LM Studio uses; Q4_K_M and the like are the quantizations (see "Best file" and "Reading a model file name").</dd>
       <dt>i1 · imatrix · UD</dt><dd>Smarter quantization: an importance matrix (i1, imatrix) or Unsloth Dynamic (UD) keeps the important weights more precise, so a small file loses less quality.</dd>
     </dl>
 
@@ -1486,6 +1548,7 @@ details.by-hand .hint { margin-top: 6px; }
       <dt>Overview</dt><dd>One quiet line (runs on, estimated or measured), then speed, memory, best file and context, and "Which file fits?" for the quantizations Q8_0 to Q2_K (the verdict itself is at the top of the panel). When llmfit's planner (more safety room) gives the best file another verdict or another way to run than the list, an amber note says so and names the best file that runs well. <b>Preview speed</b> shows how fast text appears at that speed. "Why this result" starts with llmfit's own level (Perfect, Good, Marginal or Too tight) and lists llmfit's reasons.</dd>
       <dt>KV cache from a real file</dt><dd>llmfit counts the memory for the context (the KV cache) exactly only when it knows a model's layers and head size. For about 4,900 models in its list it does not, and uses a rough rule. When TensorTailor reads a real GGUF file of such a model (your file in My models, or a file in the Files or Run tab), it fills in the missing values from the file's header. It never changes a value llmfit has, and skips a file that does not match. "Why this result" then says "KV cache counted from the GGUF header of …", and My models lists your models it did this for. Remembered in this browser.</dd>
       <dt>Files</dt><dd>The real files on Hugging Face, one row per file (point at a long name for the full name; the copy button copies the download link; in a narrow detail panel a row has two lines, with the verdict and Download under the name), the file "best for this PC" first, and the verdict per file. <b>Download</b> saves a file into your folder and checks its SHA-256 at the end. <b>Show SHA-256 of each file</b> (under the table) shows the codes; click one to copy it. <b>GGUF source</b> (at the top) picks which Hugging Face copy you look at; when llmfit knows none, <b>Find GGUF copies</b> searches Hugging Face and <b>Use</b> takes one. For a model that reads images, each copy says whether it has a <b>vision projector</b>, the copies with one come first in the search, and the amber note under a copy without one offers the copies that have one (or <b>Find GGUF copies</b>, also when llmfit knows copies). The file list is kept 12 hours ("kept 12 h"). "Fits here" uses llmfit's planner with extra safety room, in short words: <b>Tight</b> = runs, but tight; <b>Slower</b> = runs, but slower. Tags per file: <b>vision projector</b> (needed for images; Download takes it along, and when a model that reads images has a copy without one, an amber note says so, because LM Studio then uses it for text only), <b>+ vision projector</b> or <b>text only</b> on each model file of a model that reads images (before you press Download; for a text-only copy, Download asks first), <b>draft head</b> (optional speed-up), <b>part 2 of 3</b> (a split model: all parts are needed, Download takes them all), <b>pickle file — can run code</b> (.bin/.pt: use the GGUF instead); a line under the table says whether the repo has pickle files.</dd>
+      <dt><span class="q" aria-hidden="true">?</span> after a file name</dt><dd>In the Files tab, after each GGUF file name: opens a short list of what each part of that file name usually means (family, size, training, quant with its bits per weight, file type, split part). Click it again to close the list. It reads only the name; see "Reading a model file name".</dd>
       <dt>Run</dt><dd>"LM Studio load settings for this PC" (shown when <b>LM Studio</b> is chosen under "Run it on this PC" and the model fits): what to set in LM Studio's load dialog for this model (context length, GPU offload, flash attention, K/V cache, max concurrent predictions, speculative decoding, remember settings, and "All other fields": leave the defaults), with the reason; point at a <span class="q">?</span> for what each setting does. <b>Memory per context</b> (folded, under the card) lists llmfit's memory estimate per context length with KV F16 and Q8_0; a number in the Won't fit colour does not fit in your VRAM. <b>Set it by hand in LM Studio</b> (folded) says where these settings are in LM Studio. <b>Load in LM Studio with these settings</b> (when the model is in LM Studio and its server is on) first shows what will be sent, then asks LM Studio to load it: context length, flash attention, KV cache on the GPU and MTP. LM Studio's API cannot set GPU offload and K/V cache quantization, so LM Studio keeps its own setting for those. A model that is loaded already is unloaded first; other loaded models stay, unless you tick the box to unload them. <b>Run it on this PC</b> gives the same as commands: the LM Studio command uses the card's context, and "--gpu max" only when the model fits fully in VRAM; the llama.cpp command puts all layers on the GPU only then (a MoE model that does not fit keeps its experts in system RAM with --cpu-moe).</dd>
       <dt>Run: Run it on this PC</dt><dd>Ready commands for LM Studio, llama.cpp or Ollama, to paste into PowerShell. A name with unusual characters goes in single quotes, so nothing in it can run; a name that cannot be made safe (for example one that starts with "-") gets no command. With LM Studio, a model you already have shows <b>your</b> file first ("Your file in LM Studio · quant Q4_K_S"); llmfit's best file is named below it as an option: higher quality but less room for context, or smaller but lower quality. Below it: settings for AI agents (OpenCode, Codex).</dd>
       <dt>Plan</dt><dd>llmfit's planner: the minimum and recommended hardware, which routes are possible here (<b>GPU only</b>, <b>GPU + system RAM</b>, <b>MoE offload (experts in RAM)</b>, <b>CPU only</b>) with a verdict and speed for each, and <b>What would make it better?</b>: for example "+1.7 GB VRAM → Runs well (llmfit: Good)". Below: whether a target speed is reached (the answer uses the route speeds above), how many chats fit at the same time, and the disk space for your best models.</dd>
@@ -2263,7 +2326,7 @@ function renderRowsWindow() {
 function focusKeyOf(root) {
   const a = document.activeElement;
   if (!a || !root.contains(a)) return null;
-  for (const k of ["data-tab", "data-watch", "data-cmp", "data-headload", "data-lmsload", "data-engine"]) if (a.hasAttribute(k)) return `[${k}="${CSS.escape(a.getAttribute(k))}"]`;
+  for (const k of ["data-tab", "data-watch", "data-cmp", "data-headload", "data-lmsload", "data-engine", "data-parts"]) if (a.hasAttribute(k)) return `[${k}="${CSS.escape(a.getAttribute(k))}"]`;
   return a.id ? "#" + CSS.escape(a.id) : null;
 }
 // A "?" button opens its explanation under the row (and closes it again): works with mouse and keyboard.
@@ -2766,6 +2829,87 @@ function fileKind(path) {
   if (p.endsWith(".imatrix") || p.includes("imatrix")) return ["helper file — not a model", "tag"];
   return ["other", "tag"];
 }
+// What the parts of a model file name usually mean (the "?" in Files; Help "Reading a model file name"). It reads the
+// name only, in the order of the name: [part, meaning] pairs. Parts it does not know are left out.
+const QUANT_MIX = { S: "a small mix", M: "a medium mix", L: "a large mix", XL: "an extra-large mix" };
+function quantMeaning(q) {
+  const bpw = QUANT_BPW[q], about = bpw ? `about ${bpw} bits per weight` : "";
+  if (q === "F32") return "not compressed: 32 bits per weight";
+  if (q === "F16" || q === "BF16") return "not compressed: 16 bits per weight, the original size";
+  if (q === "MXFP4") return "a 4-bit format that some new models (gpt-oss) are released in";
+  let m = /^IQ(\d)_/.exec(q);
+  if (m) return `an i-quant of about ${m[1]} bit${m[1] === "1" ? "" : "s"}: loses less quality at the same size`;
+  if ((m = /^Q(\d)_K(?:_(XL|[SML]))?$/.exec(q))) return `quant: ${about || `about ${m[1]} bits per weight`} (Q${m[1]} = ${m[1]}-bit, K = the k-quant method${m[2] ? `, ${m[2]} = ${QUANT_MIX[m[2]]}` : ""})`;
+  if ((m = /^Q(\d)_\d$/.exec(q))) return `quant: ${about || `about ${m[1]} bits per weight`}, the older, simple method${q === "Q8_0" ? "; close to the original" : ""}`;
+  return "quant (how much the weights are compressed)";
+}
+const PART_WORDS = [
+  [/^(instruct|it|chat)$/, "trained to follow instructions and to chat"],
+  [/^(thinking|reasoning|r1)$/, "thinks step by step before it answers"],
+  [/^(coder|code)$/, "made for code"],
+  [/^(vl|vision)$/, "reads images (vision-language)"],
+  [/^ud$/, "Unsloth Dynamic: keeps the sensitive layers more precise"],
+  [/^(i1|imatrix)$/, "compressed with an importance matrix: keeps the important weights more precise"],
+  [/^mtp$/, "keeps the multi-token prediction layers"],
+  [/^mmproj$/, "vision projector: the file that lets the model read images"]
+];
+function nameParts(path) {
+  let n = String(path).split("/").pop();
+  const tail = [];
+  let m = /\.gguf$/i.exec(n);
+  if (m) { n = n.slice(0, m.index); tail.push([m[0].slice(1), "the file type of LM Studio, llama.cpp and Ollama"]); }
+  if ((m = /-(\d{5})-of-(\d{5})$/i.exec(n))) { n = n.slice(0, m.index); tail.unshift([`${m[1]}-of-${m[2]}`, `part ${Number(m[1])} of ${Number(m[2])} of a split file: you need all the parts`]); }
+  // The quant becomes one token first: its "_" and a "." before it must not split it.
+  const qm = /(^|[-_.])(IQ\d_[A-Z]+|Q\d_K_(?:XL|[SML])|Q\d_K|Q\d_\d|BF16|F16|F32|MXFP4)(?=$|[-_.])/i.exec(n);
+  let quant = "";
+  if (qm) { quant = qm[2].toUpperCase(); n = n.slice(0, qm.index) + qm[1] + "\u0000" + n.slice(qm.index + qm[0].length); }
+  // "-", "_" and a "." before a letter split the name; a "." between digits stays (Qwen3.8, V2.6, 2.4T), except
+  // before a size glued to a version or a word (Llama-3.1.8B, model.8B).
+  const toks = n.split(/[-_]+|\.(?=[^\d])/).filter(Boolean).flatMap((t) => {
+    const g = /^(.+)\.(\d+(?:\.\d+)?[bmt])$/i.exec(t);
+    return g && !/^\d+$/.test(g[1]) ? [g[1], g[2]] : [t];
+  });
+  const hasSize = toks.some((t) => /^\d+(\.\d+)?[bmt]$/i.test(t));
+  // With a size in billions (14B) or trillions, a later "1M" or "128K" is the context length, not the size.
+  const bigSize = toks.some((t) => /^\d+(\.\d+)?[bt]$/i.test(t));
+  const out = [];
+  let lead = [], known = false;
+  for (const t of toks) {
+    const s = t.toLowerCase();
+    let mean = "", p;
+    if (t === "\u0000") { out.push(...flushLead()); out.push([quant, quantMeaning(quant)]); known = true; continue; }
+    if (bigSize && (p = /^(\d+)([mk])$/i.exec(t))) mean = `a context length of ${p[1]} ${p[2].toLowerCase() === "m" ? "million" : "thousand"} tokens (the text it can read at once)`;
+    else if ((p = /^(\d+(?:\.\d+)?)([bmt])$/i.exec(t))) mean =`${p[1]} ${{ b: "billion", m: "million", t: "trillion" }[p[2].toLowerCase()]} parameters`;
+    else if ((p = /^a(\d+(?:\.\d+)?)b$/i.exec(t)) && hasSize) mean = `a mixture of experts: about ${p[1]} billion parameters work per token`;
+    else if ((p = /^(\d+)x(\d+(?:\.\d+)?)b$/i.exec(t))) mean = `a mixture of experts: ${p[1]} experts of ${p[2]} billion parameters`;
+    else if (s === "base" && hasSize) mean = "only pre-trained: it continues text, but does not chat well";
+    else {
+      const w = PART_WORDS.find(([re]) => re.test(s));
+      if (w) mean = w[1];
+      // The short part of the Help text (before ";"): the list sits in a narrow panel.
+      else { const nw = NAME_WORDS.find((x) => x.w !== "base" && x.test(s, [s])); if (nw) mean = nw.text.split(";")[0]; }
+    }
+    if (mean) { out.push(...flushLead()); out.push([t, mean]); known = true; }
+    else if (!known) lead.push(t);
+  }
+  // A name with no known part at all gets no "family" line either ("No known parts in this name").
+  return out.concat(tail);
+  // The words before the first known part name the model family and its version (Qwen3.8, MiMo-V2.6).
+  function flushLead() { const r = lead.length && !known ? [[lead.join("-"), "the model family and its version"]] : []; lead = []; return r; }
+}
+// The open "?" lists in Files (repo + "\n" + path), so they stay open when the tab is drawn again.
+const openParts = new Set();
+function partsBox(path) {
+  const ps = nameParts(path);
+  return `<div class="fparts"><p>What the parts of this name usually mean (read from the name only):</p>${ps.length ? `<dl>${ps.map(([p, t]) => `<dt>${esc(p)}</dt><dd>${esc(t)}</dd>`).join("")}</dl>` : "<p>No known parts in this name.</p>"}<button type="button" class="ov-help" data-helpgo="help-filename">More in Help: Reading a model file name</button></div>`;
+}
+// The list gets its own row under the file, across the whole table (the File column alone is narrow).
+const partsRow = (path) => `<tr class="fparts-row"><td colspan="3">${partsBox(path)}</td></tr>`;
+function toggleParts(btn) {
+  const key = btn.dataset.parts, row = btn.closest("tr"), next = row.nextElementSibling;
+  if (next && next.classList.contains("fparts-row")) { next.remove(); openParts.delete(key); btn.setAttribute("aria-expanded", "false"); return; }
+  openParts.add(key); row.insertAdjacentHTML("afterend", partsRow(key.slice(key.indexOf("\n") + 1))); btn.setAttribute("aria-expanded", "true");
+}
 // A long file name keeps its start and its end (the quant and the extension), with … in the middle.
 function midShort(s, max) { s = String(s); if (s.length <= max) return s; const tail = Math.ceil((max - 1) * 0.62), head = max - 1 - tail; return s.slice(0, head) + "\u2026" + s.slice(s.length - tail); }
 // Files tab: a file name that still does not fit is shortened in the middle until it does (never a second "\u2026" at
@@ -2842,8 +2986,9 @@ function tabFiles(r) {
       const nameMax = Math.max(18, Math.floor((dw - (dw <= 366 ? 96 : 282)) / 7.5));
       html += `<table class="ftable files-t" style="margin-top:8px"><thead><tr><th>File</th><th title="llmfit planner, with extra safety room (as in Which file fits?)">Fits here</th><th></th></tr></thead><tbody>${shown.map((x) => {
         const k = fileKind(x.path), pick = isPick(x), sm = splitGguf(x.path), partTag = sm ? `<span class="tag" title="Split GGUF model: all ${Number(sm[3])} parts are needed to load it. Download queues all parts together.">part ${Number(sm[2])} of ${Number(sm[3])}</span>` : "";
-        const job = dlJob(repo, x.path);
-        return `<tr class="${pick ? "pick" : ""}"><td class="fcell"><div class="fline"><span class="fname" title="${esc(x.path)}">${esc(midShort(x.path, nameMax))}</span><button class="link-copy" data-copy="${esc(dlUrl(repo, x.path))}" data-what="Link" title="Copy the download link" aria-label="Copy the download link"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button></div><div class="fsub"><span class="fsize">${fmtSize(x.size)}</span>${pick ? `<span class="rec" title="The quant llmfit picks for this PC">best for this PC</span>` : ""}${searched(x) ? `<span class="tag searched" title="The quant in your search">you searched</span>` : ""}${partTag}${k[0] === "model file" ? visTag : `<span class="${k[1]}">${k[0]}</span>`}</div>${x.sha256 && state.showSha ? `<div class="hash">SHA-256 <span data-copy="${esc(x.sha256)}" data-what="SHA-256" title="${esc(x.sha256)}&#10;Click to copy" style="cursor:copy">${esc(x.sha256.slice(0, 16))}…</span></div>` : ""}</td><td class="fit-cell">${fitCell(x)}</td><td class="r" style="white-space:nowrap">${job ? `<button class="btn small" data-view-dl="1" title="Open Downloads">${esc(DL_LABEL[job.status] || job.status)}</button>` : `<button class="btn small${pick ? " primary" : ""}" data-dl="${esc(repo)}" data-dlpath="${esc(x.path)}" title="Download into the folder you pick, then check the SHA-256 on disk">Download</button>`}</td></tr>`;
+        // The "?" explains GGUF file names only (the Help part "Reading a model file name" is about them).
+        const job = dlJob(repo, x.path), isGguf = /\.gguf$/i.test(x.path), pKey = repo + "\n" + x.path, pOpen = isGguf && openParts.has(pKey);
+        return `<tr class="${pick ? "pick" : ""}"><td class="fcell"><div class="fline"><span class="fname" title="${esc(x.path)}">${esc(midShort(x.path, nameMax))}</span><button class="link-copy" data-copy="${esc(dlUrl(repo, x.path))}" data-what="Link" title="Copy the download link" aria-label="Copy the download link"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button>${isGguf ? `<button type="button" class="q" data-parts="${esc(pKey)}" aria-expanded="${pOpen}" title="What do the parts of this name mean?" aria-label="What do the parts of ${esc(x.path.split("/").pop())} mean?">?</button>` : ""}</div><div class="fsub"><span class="fsize">${fmtSize(x.size)}</span>${pick ? `<span class="rec" title="The quant llmfit picks for this PC">best for this PC</span>` : ""}${searched(x) ? `<span class="tag searched" title="The quant in your search">you searched</span>` : ""}${partTag}${k[0] === "model file" ? visTag : `<span class="${k[1]}">${k[0]}</span>`}</div>${x.sha256 && state.showSha ? `<div class="hash">SHA-256 <span data-copy="${esc(x.sha256)}" data-what="SHA-256" title="${esc(x.sha256)}&#10;Click to copy" style="cursor:copy">${esc(x.sha256.slice(0, 16))}…</span></div>` : ""}</td><td class="fit-cell">${fitCell(x)}</td><td class="r" style="white-space:nowrap">${job ? `<button class="btn small" data-view-dl="1" title="Open Downloads">${esc(DL_LABEL[job.status] || job.status)}</button>` : `<button class="btn small${pick ? " primary" : ""}" data-dl="${esc(repo)}" data-dlpath="${esc(x.path)}" title="Download into the folder you pick, then check the SHA-256 on disk">Download</button>`}</td></tr>${pOpen ? partsRow(x.path) : ""}`;
       }).join("")}</tbody></table><p class="hint"><b>best for this PC</b> = the quant llmfit picks for this PC (${esc(b.q)}). <b>Download</b> saves into the folder you pick once, as <code>&lt;folder&gt;\\${esc(repo.replace("/", "\\"))}\\</code>. Pick LM Studio's models folder (by default <code>${esc(LMS_FOLDER_HINT)}</code>) and LM Studio sees the file at once.</p>`;
       const pickle = f.files.some((x) => /\.(bin|pt|pth|pkl|ckpt)$/i.test(x.path));
       html += `<ul class="checks" style="margin-top:10px">${pickle ? '<li><span class="no">!</span>This repo also has pickle files (.bin/.pt). They can run code when loaded. Use the GGUF or safetensors files.</li>' : '<li><span class="ok">✓</span>No pickle files (.bin, .pt) in this repo.</li>'}<li><span class="ok">✓</span>Every download is checked with SHA-256 at the end. <button class="btn ghost small" data-showsha="1" aria-pressed="${!!state.showSha}">${state.showSha ? "Hide" : "Show"} SHA-256 of each file</button></li></ul>`;
@@ -5424,7 +5569,7 @@ function filterHelp(body, heads, q) {
     }
     dl.hidden = !any;
   }
-  for (const p of body.querySelectorAll(":scope > p")) p.hidden = !!q && !p.textContent.toLowerCase().includes(q);
+  for (const p of body.querySelectorAll(":scope > p, :scope > .nameparts")) p.hidden = !!q && !p.textContent.toLowerCase().includes(q);
   for (const h of heads) {
     let el = h.nextElementSibling, any = false;
     while (el && el.tagName !== "H3") { if (!el.hidden) any = true; el = el.nextElementSibling; }
@@ -5718,6 +5863,7 @@ function wire() {
     const hl = t.closest("[data-headload]"); if (hl) { headLoad(hl.dataset.headload); return; }
     const uf = t.closest("[data-unfilter]"); if (uf) { removeFilter(uf.dataset.unfilter); return; }
     const qb = t.closest("button.q[data-tip]"); if (qb) { toggleTip(qb); return; }
+    const pb = t.closest("button.q[data-parts]"); if (pb) { toggleParts(pb); return; }
     if (t.id === "btnLmsLoadGo") { runLmsLoad(); return; }
     if (t.id === "btnNotices") { showAboutText("notices"); return; }
     if (t.id === "btnLocalGguf") { scanLocalGguf(true); return; }
