@@ -37,7 +37,8 @@ built from `6357d55` with all changes of 2026-11-27 and the Monday catalog of 20
 
 - The README, the release text, the "Wrong fit" issue form and the build notes no longer claim "exactly the same
   answers as llmfit". They now say what is checked: the same fit list as native llmfit for four test PCs (fit, run
-  mode, quantization, memory, speed, score and usable context per model) and the same speed in the model details;
+  mode, quantization, memory, speed, score and usable context per model) and, for a sample of models, the same speed
+  in the model details;
   the compact list, the plan and the quantization ladder are only checked to run. A weekly release with our own
   catalog compares with a native build of the same browser copy; every push compares with the original llmfit.
 

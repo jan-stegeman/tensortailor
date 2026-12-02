@@ -11,7 +11,7 @@ which file to download, how fast the model will run, and which settings to use i
 The calculation is the engine of [llmfit](https://github.com/AlexsJones/llmfit) by Alex Jones, inside the page
 as WebAssembly. Every build checks that the engine in the page gives the same fit list as a native build of
 llmfit for four test PCs, and stops if any model differs (fit, run mode, quantization, memory, speed, score and
-usable context); the model details must show the same speed as the list. On every push the native side is the
+usable context); for a sample of models, the details must show the same speed as the list. On every push the native side is the
 original llmfit; a weekly release with our own catalog compares with a native build of the same browser copy.
 The compact list the page shows is made from the same fit results; it, the plan and the quantization ladder are
 only checked to run, not compared.

@@ -216,14 +216,22 @@ jobs:
           if [ "$OK" != yes ]; then echo "::error::Could not get llmfit $TAG (3 tries). Start the run again later."; exit 1; fi
           WANT=$(grep -oP "llmfit\?tag=$TAG#\K[0-9a-f]{40}" engine/Cargo.lock)
           test "$WANT" = "$(git -C "$CHK" rev-parse HEAD)"
+          # A new llmfit that keeps its catalog elsewhere cannot take ours: ok=no (else every run would stop here).
+          if ! [ -f "$CHK/llmfit-core/data/hf_models.json" ]; then
+            echo "::warning::llmfit $TAG has no llmfit-core/data/hf_models.json: our catalog is not used with it."
+            echo "ok=no" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           cp "$FILE" "$CHK/llmfit-core/data/hf_models.json"
+          # A network error must not make a release with llmfit's smaller list: 3 tries, then stop.
           FETCHED=no
           for TRY in 1 2 3; do
             if (cd "$CHK" && cargo fetch); then FETCHED=yes; break; fi
             if [ "$TRY" -lt 3 ]; then sleep $((TRY * 20)); fi
           done
+          if [ "$FETCHED" != yes ]; then echo "::error::cargo could not fetch the crates of llmfit $TAG (3 tries). Start the run again later."; exit 1; fi
           PASS=no
-          if [ "$FETCHED" = yes ] && (cd "$CHK" && cargo test -p llmfit-core hf_models_) > "$RUNNER_TEMP/catcheck.log" 2>&1 \
+          if (cd "$CHK" && cargo test -p llmfit-core hf_models_) > "$RUNNER_TEMP/catcheck.log" 2>&1 \
              && [ "$(awk '/^test result: ok\./ {s += $4} END {print s + 0}' "$RUNNER_TEMP/catcheck.log")" -ge 1 ]; then
             PASS=yes
             echo "Our weekly catalog passes the catalog tests of llmfit $TAG." | tee -a "$GITHUB_STEP_SUMMARY"
@@ -699,8 +707,9 @@ jobs:
           - Engine: llmfit [$LLMFIT](https://github.com/AlexsJones/llmfit/releases/tag/$LLMFIT) by Alex Jones (MIT), compiled to WebAssembly.
             Checked in this build: for every test PC (4 PCs, 2 context lengths), the WebAssembly engine gave the same
             fit list as native llmfit (a native build of the same browser copy with our catalog, else the original
-            llmfit) for fit, run mode, quantization, memory, speed, score and usable context per model, and the model details showed the same speed as the list. The compact
-            list the page shows, the plan and the quantization ladder are only checked to run, not compared.
+            llmfit) for fit, run mode, quantization, memory, speed, score and usable context per model, and for a
+            sample of models the details showed the same speed as the list. The compact list the page shows, the
+            plan and the quantization ladder are only checked to run, not compared.
           - Model list: $CATALOG_WHY.${CATALOG_SHA:+ Catalog SHA-256: \`$CATALOG_SHA\`}
           - Commit: ${BUILT:0:7}
           - SHA-256 of tensortailor.html: \`$SHA\` (also in tensortailor.html.sha256)
