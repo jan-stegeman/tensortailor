@@ -250,11 +250,14 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "Version: $TAG" | tee -a "$GITHUB_STEP_SUMMARY"
 
-      # On an engine update a failure here does not stop the run (see the next two steps).
+      # A failure here does not stop the job at once: on an engine update the next steps fall back to the
+      # current llmfit; without one, step "Stop when the build failed without an engine update" fails the run.
+      # (continue-on-error is a plain true: the expression "steps.switch.outcome == 'success'" was not honoured
+      # on this composite-action step in run 46965855774, so the job failed without a fallback.)
       - name: Build, compare with native llmfit, make the page
         id: build
         if: steps.switch.outcome != 'failure'
-        continue-on-error: ${{ steps.switch.outcome == 'success' }}
+        continue-on-error: true
         uses: ./.github/actions/build
         with:
           # Our catalog, unless the new llmfit refused it (ok=no): then llmfit's own catalog of the new tag.
@@ -265,9 +268,15 @@ jobs:
       # fits it). Without this, every weekly run would fail until that is fixed, and no change of the page
       # would be released. So the switch is undone and the page is built with the llmfit we use now; the run
       # says so in a warning and in its summary, and the next weekly run tries the new tag again.
+      - name: Stop when the build failed without an engine update
+        if: steps.build.outcome == 'failure' && steps.switch.outcome != 'success'
+        run: |
+          echo "::error::The build failed (see the failed step above); there was no new llmfit to fall back from."
+          exit 1
+
       - name: Fall back to the current llmfit
         id: fallback
-        if: steps.switch.outcome == 'failure' || steps.build.outcome == 'failure'
+        if: steps.switch.outcome == 'failure' || (steps.switch.outcome == 'success' && steps.build.outcome == 'failure')
         env:
           BASE: ${{ github.sha }}
           CUR: ${{ steps.llmfit.outputs.current }}
