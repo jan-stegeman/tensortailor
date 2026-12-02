@@ -3,6 +3,15 @@
 All notable changes to TensorTailor are written down here, newest first. Each block is one day, labelled with its date;
 a day with a release names it. The commits are in backticks at the end of each line.
 
+## [2026.12.02] - 2026-12-02
+
+Released as v2026.12.02 by the weekly run on its own (scheduled for Tuesday, started by GitHub early on Wednesday),
+built from `6357d55` with all changes of 2026-11-27 and the Monday catalog of 2026-11-30 (22936 models).
+
+### Changed
+
+- The README pictures were taken again for the release (`fcab13d`).
+
 ## [2026.11.27] - 2026-11-27
 
 ### Added
@@ -27,7 +36,7 @@ a day with a release names it. The commits are in backticks at the end of each l
   TensorTailor checks this by itself for the three top picks and for the model you open (`17e8d05`).
 - That eye was hard to see: it is now a filled amber box with a thick line through the eye, with the label
   **text only** next to it (the same label as on the files in Files), and the Help has its own line for it under
-  Labels and icons.
+  Labels and icons (`6357d55`).
 
 ### Fixed
 
@@ -46,7 +55,7 @@ a day with a release names it. The commits are in backticks at the end of each l
 - **Find GGUF copies** listed repos without any GGUF file too (Hugging Face no longer applies `library=gguf`); it now
   asks with `filter=gguf` (`7b5bd08`).
 - The button **Search Hugging Face for "…"** above the list ran out of its box for a long search in a narrow window;
-  it now wraps.
+  it now wraps (`6357d55`).
 
 ## [2026.11.26] - 2026-11-26
 
