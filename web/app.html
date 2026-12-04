@@ -1429,7 +1429,7 @@ details.by-hand .hint { margin-top: 6px; }
       <dt><span class="chip">licence</span> (grey)</dt><dd>Not a plain open licence (MIT, Apache): Llama, Gemma, non-commercial or research licences have their own terms. Read them on the model page. Not gated: the files download without a token.</dd>
       <dt><span class="chip lock">licence</span> (amber)</dt><dd>The same kind of licence, but not checked yet: the guess comes from the licence name. Open the model and TensorTailor asks Hugging Face; the label then becomes <b>gated</b> or a grey <b>licence</b>.</dd>
       <dt>Where "gated" comes from</dt><dd>The page carries Hugging Face's list of gated models from the day it was built (the weekly release makes a fresh one). When you open a model, TensorTailor also asks Hugging Face live and remembers that answer for 7 days. Point at a label to see where its answer comes from. The filter <b>No token needed</b> hides the gated models.</dd>
-      <dt><span class="chip moe">MoE</span></dt><dd>Mixture of experts (see MoE offload). A fetched repo with only GGUF files gets it when you open the model: see "Mixture of experts in a GGUF repo" under Updating the model list.</dd>
+      <dt><span class="chip moe">MoE</span></dt><dd>Mixture of experts (see MoE offload). A fetched repo with only GGUF files gets it when you open the model, and a model from your LM Studio from the header of your own file: see "Mixture of experts in a GGUF repo" under Updating the model list.</dd>
       <dt>A full label line</dt><dd>When a row in the list has more labels than room, it leaves out whole labels, the least important first: licence, then live (or from LM Studio), measured and NEW, then the small icons (vision, tool use, reasoning). Point at the line to see which; the detail panel shows them all. The number of parameters always stays. The maker's name may end in "…"; in a very full line it is left out, and on a very narrow list the warnings (in LM Studio, gated, vLLM, size uncertain) go last. A memory label that does not fit leaves out its words: "23.0 GB + 63.8 GB".</dd>
       <dt><span class="chip upg">with upgrade</span></dt><dd>At the top of the detail panel when "What if I upgrade?" is on: the verdict, the numbers and the Run commands are for the upgraded PC. The Run tab says so too; switch the upgrade off for commands that fit your PC as it is now.</dd>
       <dt><span class="chip upg">upgrade</span></dt><dd>With the upgrade you switched on under "What if I upgrade?", this model fits fully in VRAM (runs well or runs, but tight); on your PC as it is now, it runs slower or does not fit.</dd>
@@ -1559,7 +1559,7 @@ details.by-hand .hint { margin-top: 6px; }
       <dt>Where the list comes from</dt><dd>The page carries llmfit's model list from the day it was built. <b>Tools (☰) → Catalog</b> shows its llmfit version and how many models it has. Every week a new release of TensorTailor comes out with a fresh list (Releases page on GitHub). In between, you can add the newest models yourself, as below.</dd>
       <dt>Fetch new models</dt><dd>1. Click <b>Tools</b>, the button with three lines (☰) at the top right. 2. Click the first item, <b>Catalog</b> (under Data, with "fetch new" at its right). 3. In the window <b>Model catalog</b>, click <b>Fetch new models</b> at the bottom right. TensorTailor then does what <code>llmfit update</code> does: it asks Hugging Face for the trending and most downloaded models and converts the new ones with llmfit's own code. This can take a minute. The window then says how many models were added and lists them; click a name to open it. They get the label <span class="chip live">live</span> and stay in this browser, also when you open a newer tensortailor.html.</dd>
       <dt>Don't see a new model?</dt><dd>Most fetched models are new, so the filter <b>Popular (10,000+ downloads)</b> can hide them: switch it off, or search for the name. A model that is not trending is not fetched: type its name in the search box and click <b>Search Hugging Face for "…"</b> under it, or paste its Hugging Face link (or the exact name, such as <code>Qwen/Qwen4-35B-A3B</code>) and press <kbd>Enter</kbd>: TensorTailor then checks it live (the same as the button <b>Check live</b>).</dd>
-      <dt>Mixture of experts in a GGUF repo</dt><dd>A repo with only GGUF files (for example <code>unsloth/…-35B-A3B-GGUF</code>) has no config.json, so llmfit's conversion cannot see its experts and counts it as one dense model, with a far lower speed. When you open such a model, TensorTailor reads the header of one of its GGUF files once. If the header names experts, the model becomes a mixture of experts (<span class="chip moe">MoE</span>), counted with llmfit's own formula, and the list and the detail panel show the new speed. Point at <b>live from Hugging Face</b> in the detail panel to see where the experts come from.</dd>
+      <dt>Mixture of experts in a GGUF repo</dt><dd>A repo with only GGUF files (for example <code>unsloth/…-35B-A3B-GGUF</code>) has no config.json, so llmfit's conversion cannot see its experts and counts it as one dense model, with a far lower speed. When you open such a model, TensorTailor reads the header of one of its GGUF files once. If the header names experts, the model becomes a mixture of experts (<span class="chip moe">MoE</span>), counted with llmfit's own formula, and the list and the detail panel show the new speed. Point at <b>live from Hugging Face</b> in the detail panel to see where the experts come from. A model from your LM Studio that is not in llmfit's list (label <b>from LM Studio</b>, or fetched for it) gets its experts the same way from the header of your own file, once TensorTailor has read your models folder (My models); My models then names it under the list.</dd>
       <dt>Remove fetched models</dt><dd>In the same window: <b>Remove fetched models</b> removes every fetched model from this browser and frees its storage space; your settings stay. While LM Studio runs, the models in it that llmfit's list does not have are added again by themselves.</dd>
     </dl>
 
@@ -3847,13 +3847,17 @@ function ggufMoe(kv) {
 function moeFromHeader(name) {
   const meta = state.live.meta[name], row = state.live.models.find((y) => y.name === name);
   if (!meta || !meta.ggufOnly || !meta.moe || !row || row.is_moe || !(row.parameters_raw > 0)) return false;
-  // The store is local storage: the same checks as ggufMoe before the numbers reach the engine.
-  const okMoe = ggufMoe({ "general.architecture": "x", "x.expert_count": meta.moe.experts, "x.expert_used_count": meta.moe.used });
-  if (!okMoe) return false;
+  return setMoe(row, meta.moe);
+}
+// Makes a row a mixture of experts with llmfit's own numbers (update.rs moe_from_config). The values may come from
+// local storage, so they pass the same checks as ggufMoe before they reach the engine.
+function setMoe(row, moe) {
+  const ok = moe && ggufMoe({ "general.architecture": "x", "x.expert_count": moe.experts, "x.expert_used_count": moe.used });
+  if (!ok || !row || row.is_moe || !(row.parameters_raw > 0)) return false;
   // llmfit: "Expert MLPs are taken as ~95% of the weights" (integer steps, as in its Rust code).
   const total = row.parameters_raw, shared = Math.floor(total / 20);
-  Object.assign(row, { is_moe: true, num_experts: meta.moe.experts, active_experts: meta.moe.used,
-    active_parameters: shared + Math.floor((total - shared) / meta.moe.experts) * meta.moe.used });
+  Object.assign(row, { is_moe: true, num_experts: ok.experts, active_experts: ok.used,
+    active_parameters: shared + Math.floor((total - shared) / ok.experts) * ok.used });
   return true;
 }
 // For the hover text of "live from Hugging Face".
@@ -3935,7 +3939,10 @@ const LMS_BUNDLED_TIP = "Comes with LM Studio itself (not in your models folder)
 const lmsNum = (v) => { const n = Number(v); return typeof v !== "boolean" && isFinite(n) && n >= 0 ? n : 0; };
 function normLms(x) {
   const inst = (x.loaded_instances || [])[0];
-  const p = /([\d.]+)\s*([BM])/i.exec(x.params_string || "");
+  // "8x7B" (Mixtral's style) is 8 experts of 7B each: the total is 8 × 7B, as llmfit counts that name
+  // (extract_model_params), not 7B.
+  const ps = String(x.params_string || ""), px = /(\d+)\s*x\s*([\d.]+)\s*([BM])/i.exec(ps);
+  const p = px ? [px[0], String(Number(px[1]) * Number(px[2])), px[3]] : /([\d.]+)\s*([BM])/i.exec(ps);
   return { id: x.key, name: x.display_name || x.key, publisher: x.publisher || "", arch: x.architecture || "", quantization: x.quantization && x.quantization.name ? x.quantization.name : "",
     // Numbers from LM Studio's answer are kept only when they are real numbers (they reach the page's HTML).
     sizeGB: lmsNum(x.size_bytes) / 1e9, sizeBytes: lmsNum(x.size_bytes), params: p ? Number(p[1]) / (p[2].toUpperCase() === "M" ? 1000 : 1) : 0, loaded: !!inst, loadedCtx: inst && inst.config ? lmsNum(inst.config.context_length) : 0,
@@ -4071,7 +4078,7 @@ async function scanLocalGguf(interactive) {
       try {
         const h = await ggufHeader(f.file);
         const { arch, blocks, ctx, layers } = ggufFacts(h.kv);
-        s.byId.set(x.id, { path, ...disk, arch, blocks: blocks || null, ctx: ctx || null, layers, kvf: ggufKvFields(h.kv) });
+        s.byId.set(x.id, { path, ...disk, arch, blocks: blocks || null, ctx: ctx || null, layers, kvf: ggufKvFields(h.kv), moe: ggufMoe(h.kv) });
       } catch (e) { s.byId.set(x.id, { path, ...disk, error: e.message }); }
     }
     s.done = true;
@@ -4568,7 +4575,7 @@ function lmsModelEntry(x, loc, repo) {
   if (inBase(name)) name = "lmstudio/" + x.id.replace(/^.*\//, "");
   if (inBase(name)) return null;
   const caps = [x.vision ? "vision" : "", x.tools ? "tool_use" : ""].filter(Boolean);
-  return {
+  const row = {
     name, provider: name.split("/")[0], parameter_count: (P >= 10 ? Math.round(P) : P.toFixed(1)) + "B", parameters_raw: Math.round(P * 1e9),
     min_ram_gb: P * 0.37 + 0.5, recommended_ram_gb: P * bpp + 1, min_vram_gb: P * bpp + 0.5, quantization: q,
     context_length: (loc && loc.ctx) || x.max_context_length || 4096,
@@ -4580,19 +4587,26 @@ function lmsModelEntry(x, loc, repo) {
     // The real file's header: llmfit then uses its precise KV cache formula instead of the rough one.
     ...(loc && loc.kvf ? loc.kvf : {})
   };
+  // A mixture of experts: the experts named in your file's header (LM Studio's data does not say).
+  setMoe(row, loc && loc.moe);
+  return row;
 }
 // Rows that TensorTailor added for LM Studio models (live or "from LM Studio") get the KV cache fields of the
 // matched file's header. Returns the LM Studio names of the rows that changed. Rows of llmfit's own list are not touched.
+// The same rows also get the experts of their file (a mixture of experts that LM Studio's data or llmfit's fetch
+// counted as dense): returned in changed.moe.
 function enrichLmsRows() {
   const changed = [];
+  changed.moe = [];
   for (const x of state.lms.models) {
     const loc = state.localGguf.byId.get(x.id), name = state.lmsLinks[x.id];
-    if (!loc || !loc.kvf || !name) continue;
+    if (!loc || !(loc.kvf || loc.moe) || !name) continue;
     const row = state.live.models.find((y) => y.name === name);
     if (!row) continue;
     let diff = false;
-    for (const [k, v] of Object.entries(loc.kvf)) if (JSON.stringify(row[k] ?? null) !== JSON.stringify(v)) { row[k] = v; diff = true; }
+    for (const [k, v] of Object.entries(loc.kvf || {})) if (JSON.stringify(row[k] ?? null) !== JSON.stringify(v)) { row[k] = v; diff = true; }
     if (diff) changed.push(x.name);
+    if (setMoe(row, loc.moe)) changed.moe.push(x.name);
   }
   return changed;
 }
@@ -4616,11 +4630,12 @@ async function linkLmsModels(relink) {
   if (state.lmsLinkBusy || !state.ready || !state.lms.online) return;
   const isLmsRow = (n) => !!(state.live.meta[n] && state.live.meta[n].src === "lms");
   const todo = state.lms.models.filter((x) => !/embed/i.test(x.type) && (relink && isLmsRow(state.lmsLinks[x.id]) ? true : !catalogFor(x) && !lmsHasLink(x)));
-  const headers = state.lms.models.some((x) => (state.localGguf.byId.get(x.id) || {}).kvf);
+  const headers = state.lms.models.some((x) => { const l = state.localGguf.byId.get(x.id) || {}; return l.kvf || l.moe; });
   if (!todo.length && !headers && !lmsOrphanNames().length) return;
   state.lmsLinkBusy = true;
   const info = { live: [], lms: [], linked: [], failed: [] }, before = JSON.stringify(state.live), linksBefore = JSON.stringify(state.lmsLinks);
   let changed = false;
+  const moeMade = [];
   try {
     const fields = todo.length && state.info.live ? await hubFields().catch(() => null) : null;
     for (const x of todo) {
@@ -4647,6 +4662,7 @@ async function linkLmsModels(relink) {
           state.live.models = state.live.models.filter((y) => y.name !== m.name).concat([m]);
           state.live.meta[m.name] = { downloads: 0, likes: 0, langs: [], at: new Date().toISOString().slice(0, 10), src: "lms" };
           name = m.name; info.lms.push(x.name); changed = true;
+          if (m.is_moe) moeMade.push(x.name);
         } else info.failed.push(x.name);
       }
       if (name) { state.lmsLinks[x.id] = name; lmsMemoClear(); }
@@ -4660,12 +4676,12 @@ async function linkLmsModels(relink) {
       for (const [k, n] of Object.entries(state.lmsLinks)) if (orphans.has(n)) delete state.lmsLinks[k]; lmsMemoClear();
       changed = true;
     }
-    info.kv = enrichLmsRows();
-    if (info.kv.length) changed = true;
+    info.kv = enrichLmsRows(); info.moe = moeMade.concat(info.kv.moe);
+    if (info.kv.length || info.moe.length) changed = true;
     if (changed) {
       // Never lose the fetched models: if llmfit refuses the new list, put the old one back.
       try { await applyLive(); }
-      catch (e) { state.live = JSON.parse(before); state.lmsLinks = JSON.parse(linksBefore); await applyLive(); throw new Error("llmfit could not read the new rows (" + e.message + "); nothing was changed"); }
+      catch (e) { state.live = JSON.parse(before); state.lmsLinks = JSON.parse(linksBefore); Object.assign(info, { live: [], lms: [], linked: [], kv: [], moe: [] }); await applyLive(); throw new Error("llmfit could not read the new rows (" + e.message + "); nothing was changed"); }
       saveLiveStore();
     }
     safeSet("localStorage", "tt-lms-links", JSON.stringify(state.lmsLinks));
@@ -4685,7 +4701,8 @@ function lmsLinkLine() {
   if (i.lms.length) parts.push(`made from LM Studio's data and the file header (label "from LM Studio"): ${i.lms.map(esc).join(", ")}`);
   if (i.failed.length) parts.push(`not possible (no size or parameters known): ${i.failed.map(esc).join(", ")}`);
   const kv = i.kv && i.kv.length ? `<p class="hint">KV cache now counted from your files' headers (layers, KV heads, head size; exact instead of rough): ${i.kv.map(esc).join(", ")}.</p>` : "";
-  return (parts.length ? `<p class="hint">Added to Models, so "Already in LM Studio" shows them: ${parts.join("; ")}.</p>` : "") + kv + (i.error ? `<div class="warn-box">${esc(i.error)}</div>` : "");
+  const moe = i.moe && i.moe.length ? `<p class="hint">Mixture of experts from your files' headers (LM Studio's data and llmfit's fetch did not name the experts): ${i.moe.map(esc).join(", ")}.</p>` : "";
+  return (parts.length ? `<p class="hint">Added to Models, so "Already in LM Studio" shows them: ${parts.join("; ")}.</p>` : "") + kv + moe + (i.error ? `<div class="warn-box">${esc(i.error)}</div>` : "");
 }
 // A status line in My models: the sentence, and its button at the right end (not inside the sentence).
 const actLine = (text, btn) => `<p class="hint act-line"><span>${text}</span>${btn}</p>`;

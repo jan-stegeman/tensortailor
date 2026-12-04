@@ -118,7 +118,9 @@ name in the search box and click **Search Hugging Face for "…"**, or paste its
 
 A repo with only GGUF files (such as `unsloth/…-35B-A3B-GGUF`) has no `config.json`, so llmfit's conversion counts a
 mixture of experts in it as one dense model. When you open such a model, TensorTailor reads the header of one of its
-GGUF files once and, when it names experts, counts the model as a mixture of experts with llmfit's own formula.
+GGUF files once and, when it names experts, counts the model as a mixture of experts with llmfit's own formula. A
+model from your LM Studio that llmfit's list does not have gets its experts the same way from the header of your own
+file, once TensorTailor has read your models folder in My models.
 
 ## Screenshots
 

@@ -43,7 +43,12 @@ a day with a release names it. The commits are in backticks at the end of each l
   counts as one dense model. llmfit's conversion knows experts only from config.json, which such a repo does not
   have, so the list showed it on CPU+GPU at about 2 tok/s. When you open it, TensorTailor reads the header of one of
   its GGUF files once and counts the experts with llmfit's own formula: MoE offload at about 8–14 tok/s on an RTX
-  3090, the same as the official model. The row keeps it when it is fetched again. Test `tools/test-moe-header.json`.
+  3090, the same as the official model. The row keeps it when it is fetched again. Test `tools/test-moe-header.json`
+  (`d4edfd5`).
+- A model from your LM Studio that llmfit's list does not have (label **from LM Studio**, or fetched for it) is no
+  longer always dense: once TensorTailor has read your models folder, it gets the experts from the header of your own
+  file, with the same formula, and My models names it under the list. LM Studio's size label "8x7B" now counts as
+  8 × 7B, as llmfit counts that name (it was read as 7B).
 - A fetched model could disappear when two updates of the list ran at the same time (for example a fetch while the
   models of LM Studio were added): it counted as "merged into llmfit's list". The updates now run one after the other.
 
