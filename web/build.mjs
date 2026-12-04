@@ -109,13 +109,18 @@ writeFileSync(out, html);
 console.log(`wrote ${out}: ${(html.length / 1e6).toFixed(2)} MB`, buildInfo);
 
 // search-index.json next to the page, for BootBay's search (web/search-index.mjs). It must belong to THIS page,
-// so an old one goes first; a problem here never stops the page build, it only leaves the index out.
+// so an old one goes first; a problem here never stops the page build, it only leaves the index out (also when the
+// old file cannot be removed, for example while another program has it open on Windows).
 const indexFile = join(dirname(out), "search-index.json");
-rmSync(indexFile, { force: true });
 try {
+  rmSync(indexFile, { force: true });
   const idx = makeSearchIndex({ glue, wasm, template, version: buildInfo.version || `dev build ${buildInfo.commit}` });
   writeFileSync(indexFile, idx.json);
-  console.log(`wrote ${indexFile}: ${(Buffer.byteLength(idx.json) / 1e6).toFixed(2)} MB, ${idx.models} models, ${idx.help} Help items`);
+  console.log(`wrote ${indexFile}: ${(Buffer.byteLength(idx.json) / 1e6).toFixed(2)} MB, ${idx.models} models, ${idx.help} Help items` +
+    (idx.left ? `, ${idx.left} models left out (a link cannot carry their name)` : ""));
 } catch (e) {
-  console.log(`::warning::search-index.json was not written: ${e.message}`);
+  // Never leave a half-written index (or an old one, which belongs to another page) next to this page.
+  try { rmSync(indexFile, { force: true }); } catch { /* reported below */ }
+  console.log(`::warning::search-index.json was not written: ${e.message}` +
+    (existsSync(indexFile) ? ` (an OLD ${indexFile} is still there and does not belong to this page: delete it)` : ""));
 }

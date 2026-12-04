@@ -47,7 +47,7 @@ export function engineCatalog(glue, wasm) {
 
 function modelItem(m) {
   const link = "#m:" + String(m.name).replace(/\//g, "~");
-  if (!LINK_RE.test(link) || m.name.includes("~")) return null; // a name the link cannot carry
+  if (!m.name || !LINK_RE.test(link) || m.name.includes("~")) return null; // a name the link cannot carry
   const ctx = m.context_length >= 1024 ? `${Math.round(m.context_length / 1024)}K context` : "";
   const params = /[1-9]/.test(m.parameter_count || "") ? `${m.parameter_count} parameters` : "";
   const caps = (m.capabilities || []).map((c) => ({ vision: "reads images", tool_use: "tool use" })[c]).filter(Boolean);
@@ -68,7 +68,8 @@ export function helpItems(template) {
   for (let m; (m = re.exec(body)); ) {
     if (m[2] !== undefined) {
       const id = (/\bid="([^"]+)"/.exec(m[1]) || [])[1];
-      if (!id || !LINK_RE.test("#" + id)) throw new Error(`Help heading "${plain(m[2])}" has no id that a link can carry`);
+      // The page opens only "#help-<part>" links (openFromHash), and the release checks the same.
+      if (!id || !/^help-./.test(id) || !LINK_RE.test("#" + id)) throw new Error(`Help heading "${plain(m[2])}" has no id "help-<part>" that a link can carry`);
       part = { id, title: plain(m[2]) };
       items.push({ title: cut(part.title, MAX.title), text: "A part of the TensorTailor Help.", group: "Help", link: "#" + id });
     } else if (part) {
@@ -79,10 +80,13 @@ export function helpItems(template) {
 }
 
 export function makeSearchIndex({ glue, wasm, template, version }) {
-  const models = engineCatalog(glue, wasm).map(modelItem).filter(Boolean);
+  const catalog = engineCatalog(glue, wasm);
+  // A name that a link cannot carry is left out on purpose (the build log says how many; tools/test-search-index
+  // uses the same rule).
+  const models = catalog.map(modelItem).filter(Boolean);
   const items = [...helpItems(template), ...models];
   if (items.length > 50000) throw new Error(`${items.length} items; BootBay reads at most 50,000`);
   const json = JSON.stringify({ app: "TensorTailor", version, items });
   if (Buffer.byteLength(json) > 8e6) throw new Error(`${(Buffer.byteLength(json) / 1e6).toFixed(1)} MB; BootBay reads at most 8 MB`);
-  return { json, models: models.length, help: items.length - models.length };
+  return { json, models: models.length, help: items.length - models.length, left: catalog.length - models.length };
 }

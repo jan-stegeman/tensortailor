@@ -1572,7 +1572,7 @@ details.by-hand .hint { margin-top: 6px; }
       <dt>Favourites ★</dt><dd>Click the star next to a model (or press <kbd>W</kbd>) to make it a favourite. <b>Only my favourites</b> (filters) shows just those. My models shows the same stars for your LM Studio models that are matched to llmfit's list; click a star there to add or remove it too.</dd>
       <dt>Token key (top right)</dt><dd>The key button left of the question mark: grey with no Hugging Face token, green with a small dot when a token is set. Click it to set, change or remove the token (only needed for gated models; it stays in this browser tab).</dd>
       <dt>Tools (top right)</dt><dd>The button with three lines (in the open menu, the arrow keys, Home and End move between the items; Esc closes it). <b>Catalog</b>: where the list comes from, and "Fetch new models" from Hugging Face. <b>Hugging Face token: set / not set</b>: the same window as the key button (a read-only token for gated models; it stays only in this browser tab). <b>Light or dark</b> (key <kbd>T</kbd>). <b>About and licences</b>.</dd>
-      <dt>Links into the page (#)</dt><dd>An address that ends in a link opens that place: <code>#m:Qwen~Qwen3-14B</code> opens the model Qwen/Qwen3-14B (the <code>~</code> stands for the <code>/</code>), <code>#help-filename</code> opens that part of Help. A model that llmfit leaves out of its ranking on this PC shows why. BootBay's search uses these links: the build writes <b>search-index.json</b> next to the page, a list of every model and every Help row that BootBay searches; <b>Open in TensorTailor</b> there opens the page at that place. A link only opens what is already in this page: it never looks up a new model on Hugging Face (an opened model then does the usual checks of the detail panel).</dd>
+      <dt>Links into the page (#)</dt><dd>An address that ends in a link opens that place: <code>#m:Qwen~Qwen3-14B</code> opens the model Qwen/Qwen3-14B (the <code>~</code> stands for the <code>/</code>), <code>#help-filename</code> opens that part of Help. A model that llmfit leaves out of its ranking on this PC shows why. The link is used once: the address then loses it, so a reload keeps your own choices. BootBay's search uses these links: each release has <b>search-index.json</b> next to the page, a list of every model and every Help row that BootBay searches; <b>Open in TensorTailor</b> there opens the page at that place. A link only opens what is already in this page: it never looks up a new model on Hugging Face (an opened model then does the usual checks of the detail panel).</dd>
       <dt>Keys</dt><dd><kbd>/</kbd> search · <kbd>↑</kbd> <kbd>↓</kbd> (or <kbd>j</kbd> <kbd>k</kbd>) move · <kbd>C</kbd> select for compare · <kbd>W</kbd> favourite (star) · <kbd>T</kbd> light or dark · <kbd>?</kbd> help. With <kbd>Tab</kbd> the list is one stop: then the arrow keys move in it, <kbd>Enter</kbd> jumps to the detail panel and <kbd>Space</kbd> selects for compare (like <kbd>C</kbd>). The next <kbd>Tab</kbd> goes on to the <b>Selected:</b> strip (when you picked models) and then the detail panel. A screen reader hears the chosen row, and what C and W did.</dd>
     </dl>
   </div>
@@ -5599,6 +5599,9 @@ function openHelp(section) {
   buildHelpNav(d);
   if (!d.open) d.showModal();
   const body = d.querySelector(".dlg-body");
+  // A search typed in earlier could hide the part asked for: empty it first.
+  const q = d.querySelector("#helpQ");
+  if (section && q && q.value) { q.value = ""; filterHelp(body, [...body.querySelectorAll("h3")], ""); }
   const target = section ? document.getElementById(section) : null;
   body.scrollTop = target ? target.offsetTop - body.offsetTop - 8 : 0;
   body.dispatchEvent(new Event("scroll"));
@@ -5661,18 +5664,22 @@ function showModel(id, tab) {
 // A link into the page, such as BootBay's "Open in TensorTailor" from its search (search-index.json, made by
 // web/build.mjs): "#m:<owner>~<name>" opens that model, "#help-<part>" opens that part of Help. The hash comes from
 // outside, so only an exact model name of this page's list or a Help heading counts, and a link never looks up a
-// model on Hugging Face (an opened model then does the usual checks of the detail panel).
+// model on Hugging Face (an opened model then does the usual checks of the detail panel). A link is used once: the
+// address loses it, so a reload does not open it again (and undo the user's own choices) and the same link works again.
 const HASH_LINK = /^#[A-Za-z0-9_\-.:~]{1,120}$/;
 function openFromHash() {
   const h = location.hash;
-  if (!state.ready || !HASH_LINK.test(h)) return;
+  if (!state.ready || !HASH_LINK.test(h) || !/^#(help-|m:)/.test(h)) return;
+  // A browser that does not allow this (some file:// or embedded contexts) only keeps the link in the address.
+  try { history.replaceState(null, "", location.href.split("#")[0]); } catch (e) { /* the link still opens */ }
+  // A window that only shows something (About, Help, Compare) would hide the place the link opens, or its message.
+  for (const d of ["dlgAbout", "dlgHelp", "dlgCompare"]) if ($(d).open) $(d).close();
   if (h.startsWith("#help-")) {
     const t = document.getElementById(h.slice(1));
     if (t && t.tagName === "H3" && t.closest("#dlgHelp")) openHelp(t.id);
     else toast("This link points to a part of Help that this version of TensorTailor does not have.");
     return;
   }
-  if (!h.startsWith("#m:")) return;
   const id = h.slice(3).replace(/~/g, "/");
   if (state.results.some((r) => r.m.id === id)) { state.lookup = null; showModel(id, "overview"); return; }
   if (state.catalog.some((c) => c.name === id)) {

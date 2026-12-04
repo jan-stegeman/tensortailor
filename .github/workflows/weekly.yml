@@ -3,7 +3,7 @@ name: Weekly release
 # Every Tuesday: follow the newest llmfit release, build, check that the
 # WebAssembly engine gives the same fit list as native llmfit for every test
 # profile (engine/tools/compare.mjs), and publish the
-# single HTML file as a GitHub Release. Nothing is pushed or released when a
+# single HTML file (with search-index.json for BootBay's search) as a GitHub Release. Nothing is pushed or released when a
 # check fails; only a failure of a NEW llmfit tag falls back to the llmfit we
 # use now, with a warning. No release when nothing that goes into the page changed.
 #
@@ -55,6 +55,7 @@ jobs:
       tag: ${{ steps.ver.outputs.tag }}
       built: ${{ steps.built.outputs.sha }}
       page_sha: ${{ steps.built.outputs.page_sha }}
+      index_sha: ${{ steps.built.outputs.index_sha }}
       page_id: ${{ steps.page.outputs.artifact-id }}
       release: ${{ steps.decide.outputs.release }}
       catalog_why: ${{ steps.catuse.outputs.why }}
@@ -327,11 +328,20 @@ jobs:
 
       # The commit the page was built from: the release points at it (the README picture commit that may
       # follow changes only docs/). The SHA-256 of the page lets the release job check what it receives.
+      # search-index.json (for BootBay's search) is made by the page build; a problem with it only gives a warning
+      # there, and then the release goes out without it (an empty index_sha tells the release job so).
       - name: Remember the built commit
         id: built
         run: |
+          set -euo pipefail
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           echo "page_sha=$(sha256sum dist/tensortailor.html | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          if [ -f dist/search-index.json ]; then
+            echo "index_sha=$(sha256sum dist/search-index.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          else
+            echo "index_sha=" >> "$GITHUB_OUTPUT"
+            echo "::warning::The build wrote no search-index.json (see the build step); a release of this run goes out without it."
+          fi
 
       # The build action restores Cargo.lock after its patched builds (they add the web-time crate), so a
       # "did not change" check here would prove nothing. What counts: Cargo.lock names the tag, and the build
@@ -349,6 +359,7 @@ jobs:
           path: |
             dist/tensortailor.html
             dist/THIRD-PARTY-NOTICES.txt
+            dist/search-index.json
           retention-days: 30
           if-no-files-found: error
 
@@ -499,6 +510,7 @@ jobs:
           HEAD_SHA: ${{ needs.build.outputs.head }}
           BUILT: ${{ needs.build.outputs.built }}
           PAGE_SHA: ${{ needs.build.outputs.page_sha }}
+          INDEX_SHA: ${{ needs.build.outputs.index_sha }}
           TAG: ${{ needs.build.outputs.tag }}
           CATALOG_SHA: ${{ needs.build.outputs.catalog_sha }}
           CATALOG_WHY: ${{ needs.build.outputs.catalog_why }}
@@ -515,10 +527,61 @@ jobs:
           WHY_RE="^(llmfit's own catalog of the tag \((no weekly catalog found|our weekly catalog is -?[0-9]+ days old|our weekly catalog does not pass the checks of llmfit v[0-9]+\.[0-9]+\.[0-9]+)\)|our weekly catalog of [0-9]{4}-[0-9]{2}-[0-9]{2} \(-?[0-9]+ entries, made with llmfit's own scraper\))$"
           [[ "$CATALOG_WHY" =~ $WHY_RE ]] || fail "Bad catalog text from the build job."
 
-          # The page artifact: exactly these two plain files, and the page the build job took the SHA-256 of.
+          [[ -z "$INDEX_SHA" || "$INDEX_SHA" =~ ^[0-9a-f]{64}$ ]] || fail "Bad search-index SHA-256 from the build job."
+
+          # The page artifact: exactly these plain files (search-index.json only when the build job wrote one), and
+          # the page and index the build job took the SHA-256 of.
+          WANT=$(printf 'THIRD-PARTY-NOTICES.txt f\ntensortailor.html f')
+          if [ -n "$INDEX_SHA" ]; then WANT=$(printf 'THIRD-PARTY-NOTICES.txt f\nsearch-index.json f\ntensortailor.html f'); fi
           FILES=$(cd "$PAGE_DIR" && find . -mindepth 1 -printf '%P %y\n' | LC_ALL=C sort)
-          [ "$FILES" = "$(printf 'THIRD-PARTY-NOTICES.txt f\ntensortailor.html f')" ] || fail "Unexpected files in the page artifact: $FILES"
+          [ "$FILES" = "$WANT" ] || fail "Unexpected files in the page artifact: $FILES"
           [ "$(sha256sum "$PAGE_DIR/tensortailor.html" | cut -d' ' -f1)" = "$PAGE_SHA" ] || fail "tensortailor.html is not the page the build job made."
+
+          # search-index.json follows the shared search-index format of the house style (components.md) and
+          # belongs to this release: app TensorTailor, version = the tag, links only into this page.
+          if [ -n "$INDEX_SHA" ]; then
+            [ "$(sha256sum "$PAGE_DIR/search-index.json" | cut -d' ' -f1)" = "$INDEX_SHA" ] || fail "search-index.json is not the index the build job made."
+            python3 -I - "$PAGE_DIR/search-index.json" "$TAG" <<'PY' || fail "search-index.json does not pass the checks (see the line above)."
+          import json, re, sys
+          path, tag = sys.argv[1:3]
+          with open(path, "rb") as f:
+              raw = f.read(8_000_001)
+          if len(raw) > 8_000_000:
+              sys.exit("search-index.json is larger than 8 MB.")
+          if raw.startswith(b"\xef\xbb\xbf"):
+              sys.exit("search-index.json starts with a BOM.")
+          def no_constant(c):
+              sys.exit(f"search-index.json holds {c}.")
+          idx = json.loads(raw.decode("utf-8"), parse_constant=no_constant)
+          if not isinstance(idx, dict) or set(idx) != {"app", "version", "items"}:
+              sys.exit("search-index.json is not an object with exactly app, version and items.")
+          if idx["app"] != "TensorTailor":
+              sys.exit(f"search-index.json: app is {idx['app']!r}.")
+          if idx["version"] != tag:
+              sys.exit(f"search-index.json: version is {idx['version']!r}, not {tag}.")
+          items = idx["items"]
+          if not isinstance(items, list) or not 1 <= len(items) <= 50000:
+              sys.exit("search-index.json: items must be a list of 1 to 50,000 items.")
+          LINK = re.compile(r"#(m:|help-)[A-Za-z0-9_\-.:~]+")
+          LIMITS = {"title": 200, "text": 400, "group": 120}
+          for n, it in enumerate(items):
+              if not isinstance(it, dict) or set(it) != {"title", "text", "group", "link"}:
+                  sys.exit(f"search-index.json: item {n} does not have exactly title, text, group and link.")
+              for key, most in LIMITS.items():
+                  if not isinstance(it[key], str) or len(it[key]) > most:
+                      sys.exit(f"search-index.json: item {n} has a bad {key}.")
+              if not it["title"].strip():
+                  sys.exit(f"search-index.json: item {n} has an empty title.")
+              if not isinstance(it["link"], str) or not LINK.fullmatch(it["link"]) or len(it["link"]) > 121:
+                  sys.exit(f"search-index.json: item {n} has a bad link.")
+              # A model item is named after its model (web/search-index.mjs makes it so).
+              if it["link"].startswith("#m:") and it["title"] != it["link"][3:].replace("~", "/"):
+                  sys.exit(f"search-index.json: item {n} has a title that is not the model of its link.")
+          print(f"search-index.json: {len(items)} items, {len(raw)} bytes, version {tag}.")
+          PY
+          else
+            echo "::warning::This run has no search-index.json; a release goes out without it."
+          fi
 
           if [ "$PUSH" = "true" ]; then
             [[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]] || fail "Bad head commit from the build job."
@@ -690,6 +753,7 @@ jobs:
           CATALOG_SHA: ${{ needs.build.outputs.catalog_sha }}
           TAG: ${{ needs.build.outputs.tag }}
           LLMFIT: ${{ steps.check.outputs.llmfit }}
+          INDEX_SHA: ${{ needs.build.outputs.index_sha }}
           PAGE_DIR: ${{ runner.temp }}/page
         run: |
           set -euo pipefail
@@ -700,6 +764,13 @@ jobs:
           (cd "$PAGE_DIR" && sha256sum tensortailor.html > tensortailor.html.sha256)
           SHA=$(cut -d' ' -f1 "$PAGE_DIR/tensortailor.html.sha256")
           SIZE=$(du -m "$PAGE_DIR/tensortailor.html" | cut -f1)
+          ASSETS=("$PAGE_DIR/tensortailor.html" "$PAGE_DIR/tensortailor.html.sha256" "$PAGE_DIR/THIRD-PARTY-NOTICES.txt")
+          INDEX_LINE=""
+          if [ -n "$INDEX_SHA" ]; then
+            ASSETS+=("$PAGE_DIR/search-index.json")
+            INDEX_LINE="- search-index.json: the models and Help parts of this page, for the search of BootBay; each item links into
+            the page (for example tensortailor.html#help-labels). SHA-256: \`$INDEX_SHA\`"
+          fi
           cat > "$RUNNER_TEMP/release-notes.md" <<EOF
           One offline HTML file (about $SIZE MB). Download **tensortailor.html** and open it in Edge or Chrome.
 
@@ -715,8 +786,9 @@ jobs:
           - SHA-256 of tensortailor.html: \`$SHA\` (also in tensortailor.html.sha256)
           - Licences: TensorTailor and llmfit are MIT. The Rust crates inside the engine and their licences are in
             THIRD-PARTY-NOTICES.txt (also in the page: About → Show the licences).
+          $INDEX_LINE
           EOF
-          gh release create "$TAG" "$PAGE_DIR/tensortailor.html" "$PAGE_DIR/tensortailor.html.sha256" "$PAGE_DIR/THIRD-PARTY-NOTICES.txt" \
+          gh release create "$TAG" "${ASSETS[@]}" \
             --target "$BUILT" \
             --title "TensorTailor ${TAG#v} (llmfit $LLMFIT)" \
             --notes-file "$RUNNER_TEMP/release-notes.md"

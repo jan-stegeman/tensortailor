@@ -200,9 +200,13 @@ The build also writes `search-index.json` next to the page (`web/search-index.mj
 list (read from the engine itself, so it always matches the page) and every part and row of the Help, each with a
 link into the page. BootBay, the start page of the AI Toolkit disk, searches this file and opens TensorTailor at the
 item with **Open in TensorTailor**: `tensortailor.html#m:Qwen~Qwen3-14B` opens that model (`~` stands for `/`),
-`tensortailor.html#help-filename` opens that part of Help. The format is the shared one of the sister apps
-(`{"app", "version", "items": [{"title", "text", "group", "link"}]}`, at most 8 MB). A problem with the index never
-stops the page build; it then leaves the file out with a warning. The weekly release does not publish the file yet.
+`tensortailor.html#help-filename` opens that part of Help. A link is used once: the address then loses it, so a
+reload does not open it again. The format is the shared one of the sister apps
+(`{"app", "version", "items": [{"title", "text", "group", "link"}]}`, at most 8 MB). A model name that a link cannot
+carry (more than 118 characters, or a sign outside the link pattern) is left out; the build log says how many. A
+problem with the index never stops the page build; it then leaves the file out with a warning. The weekly release
+publishes `search-index.json` next to `tensortailor.html`, after it checks the file (the format and its limits, the
+version is the release tag, every link goes into the page); a release whose build had no index goes out without it.
 
 ### Test it
 
@@ -234,7 +238,7 @@ use made-up demo data.
 | `web/build.mjs` | Makes the single file `dist/tensortailor.html` |
 | `web/help-check.mjs` | Stops the build when the Help misses a filter, view, sort choice or label |
 | `web/search-index.mjs` | Makes `search-index.json` for BootBay's search: the models of the engine's own list and the Help, each with a link into the page |
-| `tools/test-search-index.json` | `search-index.json`: the format and its limits, the version line, every link goes to a real model or Help part, and a link opens that place, also in a fresh tab and with a hidden verdict tile; an unknown model gets a message, a malformed link does nothing (run with `CDP_SERVE_DIR`) |
+| `tools/test-search-index.json` | `search-index.json`: the format and its limits, the version line, every link goes to a real model or Help part, and a link opens that place, also in a fresh tab, with a hidden verdict tile, a Help search typed in or a window open, and is used once; an unknown model gets a message, a malformed link does nothing (run with `CDP_SERVE_DIR`) |
 | `tools/fetch-gated.mjs` | Hugging Face's list of gated models, for the "gated" labels (run by the build action) |
 | `tools/cdp_test.mjs` | Tests the built page in headless Chrome or Edge (DevTools protocol) and takes screenshots |
 | `tools/test-sha256.mjs` | Checks the page's SHA-256 against Node's crypto and measures its speed |

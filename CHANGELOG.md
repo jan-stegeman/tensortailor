@@ -10,11 +10,20 @@ a day with a release names it. The commits are in backticks at the end of each l
 - **search-index.json** for BootBay's search: the build writes it next to the page, with every model of the page's
   own list and every part and row of the Help. A link at the end of the page's address opens that place:
   `#m:Qwen~Qwen3-14B` opens the model, `#help-filename` opens that part of Help (a model that llmfit leaves out of
-  its ranking on this PC says why). It has its own Help row. Test `tools/test-search-index.json`. The weekly
-  release does not publish the file yet.
-
+  its ranking on this PC says why). It has its own Help row. Test `tools/test-search-index.json` (`3e25191`).
+- The weekly release publishes **search-index.json** next to `tensortailor.html`, after the release job checks it:
+  the shared format and its limits, the version is the release tag, every link goes into the page. A release whose
+  build had no index goes out without it, with a warning.
 - README section **Which version do I have?**: where to find the version, what a release and a `dev build` show,
   and where to find About and licences, as in the sister apps (`2968810`).
+
+### Changed
+
+- A link into the page is used once: the address loses it, so a reload does not open it again and undo your own
+  choices (for example a verdict tile you turned off again). A link closes About, Help or Compare, so the place it
+  opens shows at once, and a Help link empties a Help search that would hide its part. The build log says how many
+  models a link cannot carry (their names are too long or have a sign outside the link pattern); an index that the
+  release would refuse, or a half-written one, is left out instead of stopping the release.
 
 ### Fixed
 
