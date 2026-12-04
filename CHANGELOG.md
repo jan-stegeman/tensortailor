@@ -13,7 +13,10 @@ a day with a release names it. The commits are in backticks at the end of each l
   its ranking on this PC says why). It has its own Help row. Test `tools/test-search-index.json` (`3e25191`).
 - The weekly release publishes **search-index.json** next to `tensortailor.html`, after the release job checks it:
   the shared format and its limits, the version is the release tag, every link goes into the page. A release whose
-  build had no index goes out without it, with a warning.
+  build had no index goes out without it, with a warning (`2d42804`).
+- Help part **Updating the model list**: where the list comes from, the three clicks to **Fetch new models**
+  (Tools ☰ → Catalog → Fetch new models), what to do when a new model does not show, and Remove fetched models. The
+  README has the same steps under **Update the model list**, with a picture of the Model catalog window.
 - README section **Which version do I have?**: where to find the version, what a release and a `dev build` show,
   and where to find About and licences, as in the sister apps (`2968810`).
 
@@ -36,6 +39,13 @@ a day with a release names it. The commits are in backticks at the end of each l
 - Help, row "Version (top left)": it names the menu item by its real label, **About and licences**, and says that any
   build other than a release (one made on a PC or by the check on every push) shows `dev build`. About and the README
   say the same; before, they said "or by a test run", but a weekly test run gets a version tag.
+- A mixture of experts fetched as a repo with only GGUF files (for example `unsloth/Qwen4-35B-A3B-GGUF`) no longer
+  counts as one dense model. llmfit's conversion knows experts only from config.json, which such a repo does not
+  have, so the list showed it on CPU+GPU at about 2 tok/s. When you open it, TensorTailor reads the header of one of
+  its GGUF files once and counts the experts with llmfit's own formula: MoE offload at about 8–14 tok/s on an RTX
+  3090, the same as the official model. The row keeps it when it is fetched again. Test `tools/test-moe-header.json`.
+- A fetched model could disappear when two updates of the list ran at the same time (for example a fetch while the
+  models of LM Studio were added): it counted as "merged into llmfit's list". The updates now run one after the other.
 
 ## [2026.12.02] - 2026-12-02
 

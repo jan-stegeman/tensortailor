@@ -1,7 +1,7 @@
 // Opens a page in headless Chrome or Edge through the DevTools protocol, prints console
 // messages and errors, waits for a JS condition, runs optional steps, and saves
 // a screenshot. A step may have "js" (run it), "log", "wait" (ms) and "shot"
-// (save a screenshot to that path after the wait). Usage:
+// (save a screenshot to that path after the wait; with "clip", a CSS selector, only that element). Usage:
 //   node cdp_test.mjs <edge.exe> <url> <screenshot.png> [waitExpr] [stepsJson]
 // With the environment variable CDP_SERVE_DIR set, the folder is served on
 // http://127.0.0.1:<free port>/ and "{server}" in the url is replaced by it
@@ -91,7 +91,10 @@ for (const step of steps) {
   if (step.log) console.log(`[step] ${step.log}:`, typeof out === "string" ? out.slice(0, 800) : JSON.stringify(out));
   await sleep(step.wait || 300);
   if (step.shot) {
-    const res = await send("Page.captureScreenshot", { format: "png" });
+    // "clip": a CSS selector; the picture then shows only that element (for example one dialog).
+    const box = step.clip ? JSON.parse(await evaluate(`JSON.stringify((() => { const el = document.querySelector(${JSON.stringify(step.clip)}); if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height, scale: 1 }; })())`)) : null;
+    if (step.clip && !box) console.log(`FAIL: clip "${step.clip}" matches nothing; the picture shows the whole page`);
+    const res = await send("Page.captureScreenshot", box ? { format: "png", clip: box } : { format: "png" });
     writeFileSync(step.shot, Buffer.from(res.result.data, "base64"));
     console.log("screenshot:", step.shot);
   }

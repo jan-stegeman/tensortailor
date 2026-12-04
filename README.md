@@ -99,6 +99,27 @@ one made on a PC or by the check on every push, says `dev build` and the commit 
 `dev build a78c1bd · llmfit v1.1.22`. **About and licences** (in the Tools menu, the button with three lines at the
 top right) shows the version, the llmfit version, the build date and the commit.
 
+### Update the model list
+
+The page carries llmfit's model list from its build day, and every weekly release brings a fresh one. To add the
+newest models in between:
+
+1. Click **Tools**, the button with three lines (☰) at the top right.
+2. Click **Catalog**, the first item (with "fetch new" at its right).
+3. In the window **Model catalog**, click **Fetch new models** at the bottom right.
+
+TensorTailor then does what `llmfit update` does: it asks Hugging Face for the trending and most downloaded models
+and converts the new ones with llmfit's own code. The window says how many were added and lists them; click a name to
+open it. Fetched models get the label **live** and stay in your browser, also when you open a newer release. The
+filter **Popular (10,000+ downloads)** can hide them, because most are new. A model that is not trending: type its
+name in the search box and click **Search Hugging Face for "…"**, or paste its link and press Enter.
+
+<img alt="The Model catalog window after Fetch new models: the number of models added and their names" src="docs/screenshots/catalog-light.png" width="560">
+
+A repo with only GGUF files (such as `unsloth/…-35B-A3B-GGUF`) has no `config.json`, so llmfit's conversion counts a
+mixture of experts in it as one dense model. When you open such a model, TensorTailor reads the header of one of its
+GGUF files once and, when it names experts, counts the model as a mixture of experts with llmfit's own formula.
+
 ## Screenshots
 
 <picture>

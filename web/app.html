@@ -1429,7 +1429,7 @@ details.by-hand .hint { margin-top: 6px; }
       <dt><span class="chip">licence</span> (grey)</dt><dd>Not a plain open licence (MIT, Apache): Llama, Gemma, non-commercial or research licences have their own terms. Read them on the model page. Not gated: the files download without a token.</dd>
       <dt><span class="chip lock">licence</span> (amber)</dt><dd>The same kind of licence, but not checked yet: the guess comes from the licence name. Open the model and TensorTailor asks Hugging Face; the label then becomes <b>gated</b> or a grey <b>licence</b>.</dd>
       <dt>Where "gated" comes from</dt><dd>The page carries Hugging Face's list of gated models from the day it was built (the weekly release makes a fresh one). When you open a model, TensorTailor also asks Hugging Face live and remembers that answer for 7 days. Point at a label to see where its answer comes from. The filter <b>No token needed</b> hides the gated models.</dd>
-      <dt><span class="chip moe">MoE</span></dt><dd>Mixture of experts (see MoE offload).</dd>
+      <dt><span class="chip moe">MoE</span></dt><dd>Mixture of experts (see MoE offload). A fetched repo with only GGUF files gets it when you open the model: see "Mixture of experts in a GGUF repo" under Updating the model list.</dd>
       <dt>A full label line</dt><dd>When a row in the list has more labels than room, it leaves out whole labels, the least important first: licence, then live (or from LM Studio), measured and NEW, then the small icons (vision, tool use, reasoning). Point at the line to see which; the detail panel shows them all. The number of parameters always stays. The maker's name may end in "…"; in a very full line it is left out, and on a very narrow list the warnings (in LM Studio, gated, vLLM, size uncertain) go last. A memory label that does not fit leaves out its words: "23.0 GB + 63.8 GB".</dd>
       <dt><span class="chip upg">with upgrade</span></dt><dd>At the top of the detail panel when "What if I upgrade?" is on: the verdict, the numbers and the Run commands are for the upgraded PC. The Run tab says so too; switch the upgrade off for commands that fit your PC as it is now.</dd>
       <dt><span class="chip upg">upgrade</span></dt><dd>With the upgrade you switched on under "What if I upgrade?", this model fits fully in VRAM (runs well or runs, but tight); on your PC as it is now, it runs slower or does not fit.</dd>
@@ -1552,6 +1552,15 @@ details.by-hand .hint { margin-top: 6px; }
       <dt>Run</dt><dd>"LM Studio load settings for this PC" (shown when <b>LM Studio</b> is chosen under "Run it on this PC" and the model fits): what to set in LM Studio's load dialog for this model (context length, GPU offload, flash attention, K/V cache, max concurrent predictions, speculative decoding, remember settings, and "All other fields": leave the defaults), with the reason; point at a <span class="q">?</span> for what each setting does. <b>Memory per context</b> (folded, under the card) lists llmfit's memory estimate per context length with KV F16 and Q8_0; a number in the Won't fit colour does not fit in your VRAM. <b>Set it by hand in LM Studio</b> (folded) says where these settings are in LM Studio. <b>Load in LM Studio with these settings</b> (when the model is in LM Studio and its server is on) first shows what will be sent, then asks LM Studio to load it: context length, flash attention, KV cache on the GPU and MTP. LM Studio's API cannot set GPU offload and K/V cache quantization, so LM Studio keeps its own setting for those. A model that is loaded already is unloaded first; other loaded models stay, unless you tick the box to unload them. <b>Run it on this PC</b> gives the same as commands: the LM Studio command uses the card's context, and "--gpu max" only when the model fits fully in VRAM; the llama.cpp command puts all layers on the GPU only then (a MoE model that does not fit keeps its experts in system RAM with --cpu-moe).</dd>
       <dt>Run: Run it on this PC</dt><dd>Ready commands for LM Studio, llama.cpp or Ollama, to paste into PowerShell. A name with unusual characters goes in single quotes, so nothing in it can run; a name that cannot be made safe (for example one that starts with "-") gets no command. With LM Studio, a model you already have shows <b>your</b> file first ("Your file in LM Studio · quant Q4_K_S"); llmfit's best file is named below it as an option: higher quality but less room for context, or smaller but lower quality. Below it: settings for AI agents (OpenCode, Codex).</dd>
       <dt>Plan</dt><dd>llmfit's planner: the minimum and recommended hardware, which routes are possible here (<b>GPU only</b>, <b>GPU + system RAM</b>, <b>MoE offload (experts in RAM)</b>, <b>CPU only</b>) with a verdict and speed for each, and <b>What would make it better?</b>: for example "+1.7 GB VRAM → Runs well (llmfit: Good)". Below: whether a target speed is reached (the answer uses the route speeds above), how many chats fit at the same time, and the disk space for your best models.</dd>
+    </dl>
+
+    <h3 id="help-update">Updating the model list</h3>
+    <dl>
+      <dt>Where the list comes from</dt><dd>The page carries llmfit's model list from the day it was built. <b>Tools (☰) → Catalog</b> shows its llmfit version and how many models it has. Every week a new release of TensorTailor comes out with a fresh list (Releases page on GitHub). In between, you can add the newest models yourself, as below.</dd>
+      <dt>Fetch new models</dt><dd>1. Click <b>Tools</b>, the button with three lines (☰) at the top right. 2. Click the first item, <b>Catalog</b> (under Data, with "fetch new" at its right). 3. In the window <b>Model catalog</b>, click <b>Fetch new models</b> at the bottom right. TensorTailor then does what <code>llmfit update</code> does: it asks Hugging Face for the trending and most downloaded models and converts the new ones with llmfit's own code. This can take a minute. The window then says how many models were added and lists them; click a name to open it. They get the label <span class="chip live">live</span> and stay in this browser, also when you open a newer tensortailor.html.</dd>
+      <dt>Don't see a new model?</dt><dd>Most fetched models are new, so the filter <b>Popular (10,000+ downloads)</b> can hide them: switch it off, or search for the name. A model that is not trending is not fetched: type its name in the search box and click <b>Search Hugging Face for "…"</b> under it, or paste its Hugging Face link (or the exact name, such as <code>Qwen/Qwen4-35B-A3B</code>) and press <kbd>Enter</kbd>: TensorTailor then checks it live (the same as the button <b>Check live</b>).</dd>
+      <dt>Mixture of experts in a GGUF repo</dt><dd>A repo with only GGUF files (for example <code>unsloth/…-35B-A3B-GGUF</code>) has no config.json, so llmfit's conversion cannot see its experts and counts it as one dense model, with a far lower speed. When you open such a model, TensorTailor reads the header of one of its GGUF files once. If the header names experts, the model becomes a mixture of experts (<span class="chip moe">MoE</span>), counted with llmfit's own formula, and the list and the detail panel show the new speed. Point at <b>live from Hugging Face</b> in the detail panel to see where the experts come from.</dd>
+      <dt>Remove fetched models</dt><dd>In the same window: <b>Remove fetched models</b> removes every fetched model from this browser and frees its storage space; your settings stay. While LM Studio runs, the models in it that llmfit's list does not have are added again by themselves.</dd>
     </dl>
 
     <h3 id="help-views">Views (top) and keys</h3>
@@ -2977,9 +2986,8 @@ function tabFiles(r) {
       const ladderQ = (q) => (/^(Q4_0|MXFP4)$/.test(q) ? "Q4_K_M" : /^(F16|BF16|F32)$/.test(q) ? null : planQuant(q));
       const fitCell = (x) => { if (fileKind(x.path)[0] !== "model file") return ""; const q = quantOfFile(x.path); if (!q) return "—"; const lq = ladderQ(q); if (!lq) return `<span title="${esc(`${q} is the unquantized size, larger than the planner's rows (Q8_0 to Q2_K); see Memory in Overview for this PC.`)}">—</span>`; const v = lv.get(lq); return v ? `<span title="${esc(`llmfit planner for ${lq}${lq !== q ? ` (counted for ${q})` : ""}: ${PLAIN[v.plain].label} on ${v.mode}`)}"><span class="badge ${PLAIN[v.plain].cls}">${{ well: "Runs well", tight: "Tight", slower: "Slower", nofit: "Won't fit" }[v.plain]}</span></span>` : "—"; };
       // Read the GGUF header of the file llmfit picks (part 1 if split, else the smallest model file): MTP layers and more.
-      const models = shown.filter((x) => /\.gguf$/i.test(x.path) && fileKind(x.path)[0] === "model file" && !(splitGguf(x.path) && Number(splitGguf(x.path)[2]) > 1));
-      const headFile = models.find((x) => quantOfFile(x.path) === String(b.q).toUpperCase()) || models.slice().sort((a, c) => a.size - c.size)[0];
-      if (headFile) { if (!state.gguf.has(repo + "/" + headFile.path)) setTimeout(() => loadGgufHeader(m, repo, headFile.path), 0); html += ggufLine(repo, headFile.path); }
+      const headFile = ggufHeaderFile(shown, b.q);
+      if (headFile) { if (!state.gguf.has(repo + "/" + headFile)) setTimeout(() => loadGgufHeader(m, repo, headFile), 0); html += ggufLine(repo, headFile); }
       html += saferNote(r, det);
       // As many characters as fit next to size, verdict and button (the panel can be dragged wider).
       // A narrow panel (the "@container detail (max-width: 350px)" rule: 350 px plus 16 px padding) gives the name
@@ -3392,6 +3400,9 @@ function renderDetail() {
   if (visionModel(m) && !visAsked.has(m.id) && !visionCopies(m)) hfWhenSettled(m.id, () => checkVisionCopies(m));
   const mx = state.mtp.get(m.id);
   if (!(mx && (mx.loading || "config" in mx)) && (!needsToken(m) || state.token)) hfWhenSettled(m.id, () => loadMtpConfig(m.id));
+  // A fetched GGUF-only row that llmfit counted as dense: its GGUF header may name experts (moeHeaderCheck).
+  const lmeta = state.live.meta[m.id];
+  if (lmeta && lmeta.ggufOnly && !lmeta.moeRead && !m.moe && !moeBusy.has(m.id)) hfWhenSettled(m.id, () => moeHeaderCheck(m, r.best.q));
   const tabs = [["overview", "Overview"], ["files", "Files"], ["run", "Run"], ["plan", "Plan"]];
   const body = { overview: () => tabOverview(r, d), files: () => tabFiles(r), run: () => tabRun(r), plan: () => tabPlan(r, d) }[state.tab]();
   // The answer first (verdict, file, one action); model facts as one quiet line; the header stays in view.
@@ -3405,7 +3416,7 @@ function renderDetail() {
     : (ggufSources(m).length || /gguf/i.test(m.id)) && b.plain !== "nofit" ? `<button class="btn primary small" data-tab="files" title="Opens the Files tab: the file marked 'best for this PC' has the Download button">Choose a file to download</button>` : "";
   $("detail").innerHTML = `<section class="card dhead">
     <div class="dh-top">${avatar(m, true)}<div class="dh-name"><h1 class="d-title${m.name.length > 26 ? " long" : ""}" title="${esc(m.name)}">${esc(m.name)}</h1><a class="d-id" href="${esc(hfHref(m.id))}" target="_blank" rel="noopener" title="${lmsOnly(m.id) ? "Made from LM Studio's data: no Hugging Face page is known. Search Hugging Face for it" : "Open on Hugging Face: huggingface.co/" + esc(m.id)}">${lmsOnly(m.id) ?"No Hugging Face page known · search Hugging Face" : `huggingface.co/${esc(m.id)}`}↗</a></div><button class="btn icon fav" data-watch="${esc(m.id)}" aria-pressed="${fav}" aria-label="Favourite" title="Favourite (W): see all favourites with 'Only my favourites'">${fav ? "★" : "☆"}</button></div>
-    <div class="d-facts">${capIcons(m.caps, m)}${mtpTag(m)}${m.fromLms ? `<span class="tag okay" title="${esc(CHIP_TIP.fromLms)}">from LM Studio</span>` : m.live ? `<span class="tag okay" title="Not in llmfit's list: fetched live from Hugging Face and converted with llmfit's own code">live from Hugging Face${m.live !== "yes" ? " · " + esc(m.live) : ""}</span>` : ""}${lms ? `<span class="chip lms" title="${esc(CHIP_TIP.lms)}">in LM Studio</span>` : ""}<span class="d-meta">${meta.map((x) => `<span class="mi">${esc(x)}</span>`).join(" · ")}</span></div>
+    <div class="d-facts">${capIcons(m.caps, m)}${mtpTag(m)}${m.fromLms ? `<span class="tag okay" title="${esc(CHIP_TIP.fromLms)}">from LM Studio</span>` : m.live ? `<span class="tag okay" title="${esc("Not in llmfit's list: fetched live from Hugging Face and converted with llmfit's own code" + moeNote(m.id))}">live from Hugging Face${m.live !== "yes" ? " · " + esc(m.live) : ""}</span>` : ""}${lms ? `<span class="chip lms" title="${esc(CHIP_TIP.lms)}">in LM Studio</span>` : ""}<span class="d-meta">${meta.map((x) => `<span class="mi">${esc(x)}</span>`).join(" · ")}</span></div>
     <div class="d-answer v-${b.plain}">${verdict(b.plain)}${state.upg.gpu || state.upg.ram ? `<span class="chip upg" title="What if I upgrade? is on: this verdict, the numbers and the commands are for the upgraded PC, not for your PC as it is now.">with upgrade</span>` : ""}<span class="d-file" title="${esc("The quantization (file version) llmfit picks for this PC. Overview, Files and the commands use it.")}">Best file <b>${esc(b.q)}</b></span>${lmsQ ? `<span class="d-file" title="The file you have in LM Studio. The LM Studio settings in Run are for this file.">In LM Studio <b>${esc(lmsQ)}</b></span>` : ""}<span class="spacer"></span>${action}</div>
     <div class="tabs" role="tablist" aria-label="Details">${tabs.map(([k, l]) => `<button role="tab" id="tab-${k}" data-tab="${k}" aria-selected="${state.tab === k}" aria-controls="detailPanel" tabindex="${state.tab === k ? 0 : -1}">${l}</button>`).join("")}</div></section><div class="tab-panel" role="tabpanel" id="detailPanel" aria-labelledby="tab-${state.tab}">${body}</div>`;
   if (state.tab === "files") fitFileNames();
@@ -3461,14 +3472,25 @@ function liveMetaToPage() {
   for (const [name, x] of Object.entries(state.live.meta)) if (!state.meta.has(name)) state.meta.set(name, { downloads: x.downloads || 0, likes: x.likes || 0, langs: x.langs || [], live: true });
 }
 // Give the engine the fetched models, then read the list again.
-async function applyLive() {
+// One at a time: two runs side by side (a fetch while the LM Studio links are added) could read the list of the
+// other run and drop a row of this one as "merged".
+let liveChain = Promise.resolve();
+function applyLive() {
+  const run = liveChain.then(applyLiveNow, applyLiveNow);
+  liveChain = run.catch(() => {});
+  return run;
+}
+async function applyLiveNow() {
+  // Only the rows sent now can have been merged: a row added while this call waits (another fetch, the LM Studio
+  // links) was not sent yet and was dropped as "merged" before; its own applyLive sends it.
+  const sent = new Set(state.live.models.map((y) => y.name));
   await setExtraAndFills();
   state.catalog = await call("catalog");
   state.byName.clear();
   for (const c of state.catalog) state.byName.set(c.name, c);
   // The engine merges a fetched row into a row of its list with the same key (slug); such a row is no longer
   // "live": drop it from the store and free its LM Studio link, so the counts and labels stay right.
-  const merged = state.live.models.map((y) => y.name).filter((n) => !state.byName.has(n));
+  const merged = state.live.models.map((y) => y.name).filter((n) => sent.has(n) && !state.byName.has(n));
   if (merged.length) {
     const gone = new Set(merged);
     state.live.models = state.live.models.filter((y) => !gone.has(y.name));
@@ -3519,9 +3541,13 @@ async function inPool(items, size, fn) {
 }
 function addLive(model, entry) {
   state.live.models = state.live.models.filter((m) => m.name !== model.name).concat([model]);
+  const ggufOnly = !!(entry.gguf && !entry.safetensors), old = state.live.meta[model.name];
   state.live.meta[model.name] = { downloads: entry.downloads || 0, likes: entry.likes || 0, langs: model.languages || [], at: new Date().toISOString().slice(0, 10),
     // A GGUF-only repo has no config.json: the MTP check reads the GGUF header instead (no 404 requests).
-    ...(entry.gguf && !entry.safetensors ? { ggufOnly: true } : {}) };
+    ...(ggufOnly ? { ggufOnly: true } : {}),
+    // The experts its GGUF header named before (moeFromHeader): a row fetched again keeps them.
+    ...(ggufOnly && old && old.moeRead ? { moeRead: true, ...(old.moe ? { moe: old.moe } : {}) } : {}) };
+  moeFromHeader(model.name);
   setGated(model.name, entry.gated);
 }
 function liveReady() {
@@ -3805,6 +3831,70 @@ function ggufFacts(kv) {
   const arch = ggufArch(kv["general.architecture"]);
   return { arch, blocks: arch ? ggufNum(kv[arch + ".block_count"]) : null, ctx: arch ? ggufNum(kv[arch + ".context_length"]) : null, layers: arch ? ggufNum(kv[arch + ".nextn_predict_layers"]) || 0 : 0 };
 }
+/* ---------- Mixture of experts from the GGUF header (live GGUF-only repos) ---------- */
+// llmfit's fetch (update.rs) knows a mixture of experts only from config.json or from two name patterns (8X7B,
+// 17B-16E). A repo with only GGUF files has no config.json, so for example bartowski's …-35B-A3B-GGUF came in as one
+// dense model, with the speed of all its weights. Its GGUF header names the experts: the row gets them, counted
+// with llmfit's own formula (moe_from_config), so it is the same row llmfit makes when config.json is there.
+function ggufMoe(kv) {
+  const a = ggufArch(kv["general.architecture"]);
+  if (!a) return null;
+  const n = ggufNum(kv[a + ".expert_count"]), used = ggufNum(kv[a + ".expert_used_count"]);
+  return Number.isInteger(n) && Number.isInteger(used) && n > 1 && used > 0 && used < n ? { experts: n, used } : null;
+}
+// Gives a fetched GGUF-only row the experts its header named (kept in state.live.meta, so a row that is fetched
+// again or a page that is opened again gets them at once). Rows of llmfit's own list are never changed.
+function moeFromHeader(name) {
+  const meta = state.live.meta[name], row = state.live.models.find((y) => y.name === name);
+  if (!meta || !meta.ggufOnly || !meta.moe || !row || row.is_moe || !(row.parameters_raw > 0)) return false;
+  // The store is local storage: the same checks as ggufMoe before the numbers reach the engine.
+  const okMoe = ggufMoe({ "general.architecture": "x", "x.expert_count": meta.moe.experts, "x.expert_used_count": meta.moe.used });
+  if (!okMoe) return false;
+  // llmfit: "Expert MLPs are taken as ~95% of the weights" (integer steps, as in its Rust code).
+  const total = row.parameters_raw, shared = Math.floor(total / 20);
+  Object.assign(row, { is_moe: true, num_experts: meta.moe.experts, active_experts: meta.moe.used,
+    active_parameters: shared + Math.floor((total - shared) / meta.moe.experts) * meta.moe.used });
+  return true;
+}
+// For the hover text of "live from Hugging Face".
+function moeNote(name) {
+  const x = (state.live.meta[name] || {}).moe;
+  return x ? `. Mixture of experts: ${x.experts} experts, ${x.used} per token, from the GGUF header of ${x.file} (the repo has no config.json, so llmfit's fetch could not see them)` : "";
+}
+// A fetched GGUF-only row that is not a mixture of experts: read one GGUF header when its detail opens. The header
+// read is shared with the Files tab (state.gguf); a header that was read before (for another row, or before the
+// fetched models were removed and fetched again) is used without a new read. An aborted read (another model was
+// chosen) leaves no entry, so the next opening reads it; a failed one (a gated repo without a token) is asked again
+// after a token is set.
+const moeBusy = new Set();
+async function moeHeaderCheck(m, q) {
+  if (moeBusy.has(m.id)) return;
+  moeBusy.add(m.id);
+  try {
+    const f = await loadFiles(m.id);
+    if (state.selected !== m.id || !f || !f.files) return;
+    const path = ggufHeaderFile(f.files, q);
+    if (!path) return;
+    const g = state.gguf.get(m.id + "/" + path);
+    if (g) applyHeaderMoe(m.id, m.id, path, g); else await loadGgufHeader(m, m.id, path);
+  } finally { moeBusy.delete(m.id); }
+}
+// The experts of a read header (entry of state.gguf) for the fetched GGUF-only row of the same repo. The fact is
+// kept (meta.moe) only when the row really became a mixture of experts, so the hover text never claims more.
+function applyHeaderMoe(name, repo, path, g) {
+  const lm = state.live.meta[name];
+  if (!lm || !lm.ggufOnly || lm.moeRead || repo !== name || !g || g.loading || g.error) return;
+  lm.moeRead = true;
+  if (g.moe) { lm.moe = { ...g.moe, file: path.split("/").pop() }; if (!moeFromHeader(name)) delete lm.moe; }
+  saveLiveStore();
+  if (lm.moe) setTimeout(() => applyLive().then(() => { if (state.view === "mine") renderView(); }, (e) => toast("Could not use the experts from the GGUF header: " + e.message)), 0);
+}
+// The model file whose header is read: the file of the quant llmfit picks, else the smallest (part 1 of a split file).
+function ggufHeaderFile(files, q) {
+  const models = files.filter((x) => /\.gguf$/i.test(x.path) && fileKind(x.path)[0] === "model file" && !(splitGguf(x.path) && Number(splitGguf(x.path)[2]) > 1));
+  const hit = (q && models.find((x) => quantOfFile(x.path) === String(q).toUpperCase())) || models.slice().sort((a, c) => a.size - c.size)[0];
+  return hit ? hit.path : null;
+}
 async function loadGgufHeader(m, repo, path) {
   const key = repo + "/" + path;
   if (state.gguf.has(key)) return;
@@ -3814,12 +3904,14 @@ async function loadGgufHeader(m, repo, path) {
     // Stops between pieces when another model is chosen; the entry is then removed, so it is read again later.
     const h = await ggufHeader(dlUrl(repo, path), undefined, () => state.selected !== m.id);
     const { arch, blocks, ctx, layers } = ggufFacts(h.kv);
-    Object.assign(entry, { loading: false, arch, layers, blocks, ctx, bytes: h.bytesRead, keys: Object.keys(h.kv).length, kvf: ggufKvFields(h.kv) });
+    Object.assign(entry, { loading: false, arch, layers, blocks, ctx, bytes: h.bytesRead, keys: Object.keys(h.kv).length, kvf: ggufKvFields(h.kv), moe: ggufMoe(h.kv) });
     const x = state.mtp.get(m.id) || {};
     x.gguf = { file: path.split("/").pop(), layers };
     state.mtp.set(m.id, x);
     // A row of llmfit's list without layer data gets the KV cache fields of this real file.
     if (entry.kvf && addKvFill(m.id, entry.kvf, repo + "/" + path)) setTimeout(applyKvFills, 0);
+    // A fetched GGUF-only row: the experts of its own file (llmfit's fetch could not see them).
+    applyHeaderMoe(m.id, repo, path, entry);
   } catch (e) {
     // Drawn again: the model you chose now may use the same file (then it starts its own read).
     if (e && e.name === "AbortError") { if (state.gguf.get(key) === entry) state.gguf.delete(key); renderDetail(); return; }
