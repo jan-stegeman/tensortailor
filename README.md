@@ -89,6 +89,16 @@ only checked to run, not compared.
 A new release comes every Tuesday when something changed (a new llmfit version, a fresh model list, or a
 change in the page).
 
+### Which version do I have?
+
+The version is at the top left, under the name TensorTailor, followed by the version of llmfit, the engine inside it
+(in a window narrower than about 1420 px only the page version stays there). A release says its date, for example
+`v2026.11.17` (a second release on one day: `v2026.11.17-2`); a newer release has a later date, so compare it with the
+newest one on the [Releases](https://github.com/jan-stegeman/tensortailor/releases) page. Any other build, such as
+one made on a PC or by a test run, says `dev build` and the commit it was built from, for example
+`dev build a78c1bd · llmfit v1.1.22`. **About and licences** (in the Tools menu, the button with three lines at the
+top right) shows the version, the llmfit version, the build date and the commit.
+
 ## Screenshots
 
 <picture>

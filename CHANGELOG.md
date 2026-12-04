@@ -5,11 +5,16 @@ a day with a release names it. The commits are in backticks at the end of each l
 
 ## [2026.12.04] - 2026-12-04
 
+### Added
+
+- README section **Which version do I have?**: where to find the version, what a release and a `dev build` show,
+  and where to find About and licences, as in the sister apps.
+
 ### Fixed
 
 - The meaning of a k-quant name no longer seems to contradict itself ("about 4.85 bits per weight … Q4 = 4-bit"):
   when the bits per weight are above the number in the name, the Files tab and Help say why: the blocks of weights
-  also store scale numbers, and in a mix (S, M, L, XL, and Q2_K) some parts stay more precise.
+  also store scale numbers, and in a mix (S, M, L, XL, and Q2_K) some parts stay more precise (`adb485f`).
 
 ## [2026.12.02] - 2026-12-02
 
