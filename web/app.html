@@ -1447,7 +1447,7 @@ details.by-hand .hint { margin-top: 6px; }
         <div class="np-card"><span class="np-n" aria-hidden="true">2</span><code>27B</code><b>Size.</b> 27 billion parameters. More is usually smarter, but needs more memory and runs slower.</div>
         <div class="np-card"><span class="np-n" aria-hidden="true">3</span><code>Instruct</code><b>Training.</b> Follows instructions and chats. <b>Base</b> only continues text; <b>Thinking</b> reasons first.</div>
         <div class="np-card"><span class="np-n" aria-hidden="true">4</span><code>UD</code><b>How it was compressed.</b> Unsloth Dynamic: keeps the sensitive layers more precise.</div>
-        <div class="np-card"><span class="np-n" aria-hidden="true">5</span><code>Q4_K_M</code><b>Quant.</b> About 4.85 bits per weight: Q4 = 4-bit, K = the k-quant method, M = a medium mix.</div>
+        <div class="np-card"><span class="np-n" aria-hidden="true">5</span><code>Q4_K_M</code><b>Quant.</b> About 4.85 bits per weight: Q4 = 4-bit, K = the k-quant method, M = a medium mix. More than 4, because blocks also store scale numbers and some parts stay more precise.</div>
         <div class="np-card"><span class="np-n" aria-hidden="true">6</span><code>gguf</code><b>File type.</b> The file type of LM Studio, llama.cpp and Ollama.</div>
       </div>
       <div class="np-mem">
@@ -2841,7 +2841,11 @@ function quantMeaning(q) {
   if (q === "MXFP8") return "an 8-bit format that some new models are released in, about the size of Q8_0";
   let m = /^IQ(\d)_/.exec(q);
   if (m) return `an i-quant of about ${m[1]} bit${m[1] === "1" ? "" : "s"}: loses less quality at the same size`;
-  if ((m = /^Q(\d)_K(?:_(XL|[SML]))?$/.exec(q))) return `quant: ${about || `about ${m[1]} bits per weight`} (Q${m[1]} = ${m[1]}-bit, K = the k-quant method${m[2] ? `, ${m[2]} = ${QUANT_MIX[m[2]]}` : ""})`;
+  if ((m = /^Q(\d)_K(?:_(XL|[SML]))?$/.exec(q))) {
+    // Pure k-quant blocks (llama.cpp ggml-common.h): Q2_K 2.625, Q4_K 4.5, Q6_K 6.5625 bits. Above that = a mix (suffix, or Q2_K).
+    const more = bpw > +m[1] ? `; more than ${m[1]} because blocks also store scale numbers${m[2] || q === "Q2_K" ? " and some parts stay more precise" : ""}` : "";
+    return `quant: ${about || `about ${m[1]} bits per weight`} (Q${m[1]} = ${m[1]}-bit, K = the k-quant method${m[2] ? `, ${m[2]} = ${QUANT_MIX[m[2]]}` : ""})${more}`;
+  }
   if ((m = /^Q(\d)_\d$/.exec(q))) return `quant: ${about || `about ${m[1]} bits per weight`}, the older, simple method${q === "Q8_0" ? "; close to the original" : ""}`;
   return "quant (how much the weights are compressed)";
 }
