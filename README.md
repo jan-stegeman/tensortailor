@@ -196,6 +196,14 @@ node web/build.mjs engine/pkg-nomod dist/tensortailor.html <path to llmfit hf_mo
 `engine/pkg-nomod` is the `engine-wasm` artifact of a green `engine.yml` run (or your own Rust build).
 GitHub Actions builds the page on every push (artifact `tensortailor-html`).
 
+The build also writes `search-index.json` next to the page (`web/search-index.mjs`): every model of the page's own
+list (read from the engine itself, so it always matches the page) and every part and row of the Help, each with a
+link into the page. BootBay, the start page of the AI Toolkit disk, searches this file and opens TensorTailor at the
+item with **Open in TensorTailor**: `tensortailor.html#m:Qwen~Qwen3-14B` opens that model (`~` stands for `/`),
+`tensortailor.html#help-filename` opens that part of Help. The format is the shared one of the sister apps
+(`{"app", "version", "items": [{"title", "text", "group", "link"}]}`, at most 8 MB). A problem with the index never
+stops the page build; it then leaves the file out with a warning. The weekly release does not publish the file yet.
+
 ### Test it
 
 `tools/cdp_test.mjs` opens the page in headless Chrome (or Edge) through the DevTools protocol, runs test steps
@@ -225,6 +233,8 @@ use made-up demo data.
 | `web/app.html` | The real page (filled with the engine by `web/build.mjs`) |
 | `web/build.mjs` | Makes the single file `dist/tensortailor.html` |
 | `web/help-check.mjs` | Stops the build when the Help misses a filter, view, sort choice or label |
+| `web/search-index.mjs` | Makes `search-index.json` for BootBay's search: the models of the engine's own list and the Help, each with a link into the page |
+| `tools/test-search-index.json` | `search-index.json`: the format and its limits, the version line, every link goes to a real model or Help part, and a link opens that place, also in a fresh tab and with a hidden verdict tile; an unknown model gets a message, a malformed link does nothing (run with `CDP_SERVE_DIR`) |
 | `tools/fetch-gated.mjs` | Hugging Face's list of gated models, for the "gated" labels (run by the build action) |
 | `tools/cdp_test.mjs` | Tests the built page in headless Chrome or Edge (DevTools protocol) and takes screenshots |
 | `tools/test-sha256.mjs` | Checks the page's SHA-256 against Node's crypto and measures its speed |

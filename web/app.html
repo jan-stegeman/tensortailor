@@ -1379,7 +1379,7 @@ details.by-hand .hint { margin-top: 6px; }
       <dt>Thin line</dt><dd>Where your VRAM ends, when the model is bigger than VRAM.</dd>
     </dl>
 
-    <h3>Verdicts and "Runs on"</h3>
+    <h3 id="help-verdicts">Verdicts and "Runs on"</h3>
     <dl>
       <dt><span class="badge perfect">Runs well</span></dt><dd>Fits fully in VRAM with room to spare.</dd>
       <dt><span class="badge marginal">Runs, but tight</span></dt><dd>Fits in VRAM, but with little room left. A longer context or another program can push it over.</dd>
@@ -1390,7 +1390,7 @@ details.by-hand .hint { margin-top: 6px; }
       <dt>MoE offload</dt><dd>A "mixture of experts" model: it has many experts but uses only a few per word. The unused experts wait in system RAM, so even a very big model can run, more slowly.</dd>
       <dt>CPU</dt><dd>Everything from system RAM: there is no GPU, or llmfit runs this kind of model on the CPU only (for example a BitNet model). The memory label then says "… in RAM".</dd>
     </dl>
-    <h3>Above the list</h3>
+    <h3 id="help-above">Above the list</h3>
     <dl>
       <dt>Top picks for this PC</dt><dd>Three suggestions that follow your filters (but not the four tiles), from the models that fit, without embedding models and "size uncertain" rows: <b>Best</b> (the highest score that still gives 12+ tok/s), <b>Quality</b> (the best quality score at reading pace or faster) and <b>Fastest</b> (the quickest model with a quality score of 60 or more), each with its verdict, file and speed. Point at a name or a label for its rule. <b>View details</b> opens the model; <b>Add to battle</b> puts it in Battle. Closed (the start), they are one slim strip with the three names (click a name to open it); the arrow at its right, or the sparkle button next to Sort, shows them as cards; <b>Hide</b> folds the cards back into the strip.</dd>
       <dt>The four tiles</dt><dd>The segments at the left of the toolbar count each verdict. Click one to show or hide those models; a hidden one is grey and says "hidden" (in a narrow list it is only grey; the filter chips then show "Hidden: ..."). <b>Won't fit</b> is hidden at the start (and again after <b>Defaults</b>). With an upgrade on, a small purple "+N" next to the number says how many of them fit only thanks to the upgrade.</dd>
@@ -1401,7 +1401,7 @@ details.by-hand .hint { margin-top: 6px; }
       <dt>Sort</dt><dd>The list next to the arrows icon: best match, fastest, smallest, largest, longest usable context, newest, most downloaded, or name.</dd>
     </dl>
 
-    <h3>The columns</h3>
+    <h3 id="help-columns">The columns</h3>
     <dl>
       <dt>Model</dt><dd>The name (↗ opens it on Hugging Face), its labels and icons (see below), the publisher and the number of parameters: B = billion, M = million. More parameters usually means smarter, but bigger and slower. The star makes it a favourite; the box selects it for compare or battle. Both show when you point at a row, and stay on the chosen row, on a starred model and on a ticked box.</dd>
       <dt>Best file</dt><dd>The quantization (file version) llmfit picks for this PC. Q8_0 is close to the original quality; Q6, Q5, Q4, Q3, Q2 are smaller and faster, but less precise. F16/BF16 = original size. When the list area is narrow (below about 830 px: a laptop screen, or a wide detail panel), this column is left out; the detail panel shows it.</dd>
@@ -1412,7 +1412,7 @@ details.by-hand .hint { margin-top: 6px; }
       <dt>Chosen row</dt><dd>The model you clicked (or opened with <b>Show</b> or <b>View details</b>) has a purple tint and a glowing purple bar at its left edge; its details are on the right.</dd>
     </dl>
 
-    <h3>Labels and icons</h3>
+    <h3 id="help-labels">Labels and icons</h3>
     <dl>
       <dt><span class="caps"><span data-helpcap="vision"></span></span> Vision</dt><dd>The model can read images (photos, screenshots). It does not make images. LM Studio also needs the model's <b>vision projector</b> (an <code>mmproj</code> file) next to the GGUF file.</dd>
       <dt><span class="caps"><span data-helpcap="vision-off"></span></span> in LM Studio</dt><dd>The original model reads images, but none of its GGUF copies on Hugging Face has a vision projector, so LM Studio can use it for text only. TensorTailor checks this for the top picks and for the model you open (a search on Hugging Face); other models keep the normal eye until you open them.</dd>
@@ -1505,7 +1505,7 @@ details.by-hand .hint { margin-top: 6px; }
       <dt>i1 · imatrix · UD</dt><dd>Smarter quantization: an importance matrix (i1, imatrix) or Unsloth Dynamic (UD) keeps the important weights more precise, so a small file loses less quality.</dd>
     </dl>
 
-    <h3>Your hardware and settings (left)</h3>
+    <h3 id="help-hardware">Your hardware and settings (left)</h3>
     <dl>
       <dt>The tag at the top</dt><dd>Where the hardware values come from: <b>saved profile</b> (kept in this browser), <b>changed by you</b>, <b>from browser</b> (Detect) or <b>imported</b> (Import…).</dd>
       <dt>Usable for models</dt><dd>The line under the GPU name: your VRAM minus "Kept for Windows", for example "24 GB − 1 GB = 23.0 GB VRAM". With an upgrade on, a second line gives the upgraded VRAM and RAM.</dd>
@@ -1525,7 +1525,7 @@ details.by-hand .hint { margin-top: 6px; }
       <dt>Search</dt><dd>Type a name or a publisher (for example bartowski). Several words find models that have all of them, in any order: <b>qwen3 14b</b> finds Qwen3-14B. From 2 letters, a line above the list shows how many matches your filters hide (<b>Show all</b> turns the filters off for this search; <b>Filters on again</b> turns them back on). Press Enter on an exact model name (or a pasted link) to open its Files tab; Enter on a word that matches nothing at all searches Hugging Face by itself. <b>Search Hugging Face</b> finds the publisher's models and models with the text in their name, and checks them with llmfit's own code (label <span class="chip live">live</span>). Paste a Hugging Face link and press Enter to check one model (the line above the list reminds you). A quant in the search (Q4_K_M, IQ4_XS, Q8_0 …) is left out, because it names a file inside a repo and Hugging Face searches repo names only; the detail panel marks that file with <b>you searched</b> in <b>Which file fits?</b> and in <b>Files</b>. An Ollama link (ollama.com/…, or an <code>ollama run</code> line) works too: a web page cannot read ollama.com, so TensorTailor looks for the same model on Hugging Face by name. Most Ollama models are GGUF files from there; <code>hf.co/&lt;repo&gt;:Q4_K_M</code> is checked as that repo.</dd>
     </dl>
 
-    <h3>Filters (left)</h3>
+    <h3 id="help-filters">Filters (left)</h3>
     <dl>
       <dt>Language · Size</dt><dd>Only models for a language, or of a size (number of parameters).</dd>
       <dt>Vision · Tool use · Reasoning</dt><dd>Only models with that skill (see the icons above). You can switch on more than one.</dd>
@@ -1541,7 +1541,7 @@ details.by-hand .hint { margin-top: 6px; }
       <dt>Popular (10,000+ downloads)</dt><dd>Only models with 10,000 or more downloads. On by default. New or rare models can be hidden by it; models in your LM Studio always pass.</dd>
     </dl>
 
-    <h3>The detail panel (right)</h3>
+    <h3 id="help-detail">The detail panel (right)</h3>
     <dl>
       <dt>Top of the panel</dt><dd>The answer first: the verdict, the best file for this PC, the file you have in LM Studio (if any), and one action: <b>Load in LM Studio…</b> or <b>Choose a file to download</b>. The star button (☆) at the right stars the model as a favourite. Below the name: the labels, and the two key facts (parameters and maximum context). The licence (with "(gated)" or "(not gated)"), release date and downloads are at the top of the Overview tab, and a line <b>Name says</b> when the name has a word like abliterated, Heretic, base or distill (see "Words in model names"). This part stays in view while you scroll; it shrinks to the name, the answer and the tabs. A very long name takes at most 3 lines and its Hugging Face link 1 line; point at them for the full text.</dd>
       <dt>Panel width</dt><dd>Drag the thin line at the left edge of the detail panel to make it wider or narrower (or click it and use the arrow keys). Double-click the line for the normal width (a little narrower on screens below 1500 px). The width is remembered in this browser. The list always keeps room for all its columns, so on a small screen (1366 px) the panel can grow only a little. In a window narrower than 1180 px the side bar and the panel are a little narrower, so the page fits from 1100 px without scrolling sideways.</dd>
@@ -1554,7 +1554,7 @@ details.by-hand .hint { margin-top: 6px; }
       <dt>Plan</dt><dd>llmfit's planner: the minimum and recommended hardware, which routes are possible here (<b>GPU only</b>, <b>GPU + system RAM</b>, <b>MoE offload (experts in RAM)</b>, <b>CPU only</b>) with a verdict and speed for each, and <b>What would make it better?</b>: for example "+1.7 GB VRAM → Runs well (llmfit: Good)". Below: whether a target speed is reached (the answer uses the route speeds above), how many chats fit at the same time, and the disk space for your best models.</dd>
     </dl>
 
-    <h3>Views (top) and keys</h3>
+    <h3 id="help-views">Views (top) and keys</h3>
     <dl>
       <dt>Version (top left)</dt><dd>Under the name TensorTailor: the version of this page, then llmfit's version. A release from GitHub says its release tag, for example <b>v2026.11.17</b> (a second release on one day: v2026.11.17-2); a newer release has a later date. Compare it with the newest one on the repo's <b>Releases</b> page. Any other build, such as one made on a PC or by the check on every push, says <b>dev build</b> and its commit. <b>About and licences</b> (Tools menu) shows the version, the build date and the commit.</dd>
       <dt>Models · My models · Battle · Downloads</dt><dd>Click to switch, or press <kbd>1</kbd> to <kbd>4</kbd>. The small numbers on the buttons: models in your LM Studio (My models), models picked for Battle, and downloads not finished yet (Downloads). <kbd>Esc</kbd> brings you back to Models; in a text box it first leaves the box, and an open menu or window closes first.</dd>
@@ -1572,6 +1572,7 @@ details.by-hand .hint { margin-top: 6px; }
       <dt>Favourites ★</dt><dd>Click the star next to a model (or press <kbd>W</kbd>) to make it a favourite. <b>Only my favourites</b> (filters) shows just those. My models shows the same stars for your LM Studio models that are matched to llmfit's list; click a star there to add or remove it too.</dd>
       <dt>Token key (top right)</dt><dd>The key button left of the question mark: grey with no Hugging Face token, green with a small dot when a token is set. Click it to set, change or remove the token (only needed for gated models; it stays in this browser tab).</dd>
       <dt>Tools (top right)</dt><dd>The button with three lines (in the open menu, the arrow keys, Home and End move between the items; Esc closes it). <b>Catalog</b>: where the list comes from, and "Fetch new models" from Hugging Face. <b>Hugging Face token: set / not set</b>: the same window as the key button (a read-only token for gated models; it stays only in this browser tab). <b>Light or dark</b> (key <kbd>T</kbd>). <b>About and licences</b>.</dd>
+      <dt>Links into the page (#)</dt><dd>An address that ends in a link opens that place: <code>#m:Qwen~Qwen3-14B</code> opens the model Qwen/Qwen3-14B (the <code>~</code> stands for the <code>/</code>), <code>#help-filename</code> opens that part of Help. A model that llmfit leaves out of its ranking on this PC shows why. BootBay's search uses these links: the build writes <b>search-index.json</b> next to the page, a list of every model and every Help row that BootBay searches; <b>Open in TensorTailor</b> there opens the page at that place. A link only opens what is already in this page: it never looks up a new model on Hugging Face (an opened model then does the usual checks of the detail panel).</dd>
       <dt>Keys</dt><dd><kbd>/</kbd> search · <kbd>↑</kbd> <kbd>↓</kbd> (or <kbd>j</kbd> <kbd>k</kbd>) move · <kbd>C</kbd> select for compare · <kbd>W</kbd> favourite (star) · <kbd>T</kbd> light or dark · <kbd>?</kbd> help. With <kbd>Tab</kbd> the list is one stop: then the arrow keys move in it, <kbd>Enter</kbd> jumps to the detail panel and <kbd>Space</kbd> selects for compare (like <kbd>C</kbd>). The next <kbd>Tab</kbd> goes on to the <b>Selected:</b> strip (when you picked models) and then the detail panel. A screen reader hears the chosen row, and what C and W did.</dd>
     </dl>
   </div>
@@ -5644,18 +5645,44 @@ function selectModel(id, scroll) {
 function showModel(id, tab) {
   if (state.ready && !state.results.some((r) => r.m.id === id)) { toast("llmfit does not analyse this model on this PC, so there are no details to show."); return; }
   setView("models");
-  // Not in the list: first without a search; a model that won't fit needs its tile on; when the filters still
-  // hide it, search for it with the filters off for this search (the line above the list says so, with
-  // "Filters on again").
+  // Not in the list: first without a search; a hidden verdict tile (Won't fit, or one the user turned off) goes on
+  // for the model's verdict; when the filters still hide it, search for it with the filters off for this search
+  // (the line above the list says so, with "Filters on again").
   if (!state.visible.some((r) => r.m.id === id)) {
     const hit = state.results.find((r) => r.m.id === id);
     state.search = ""; $("q").value = ""; state.searchAll = false;
-    if (hit && hit.best.plain === "nofit") state.show.nofit = true;
+    if (hit && !state.show[hit.best.plain]) state.show[hit.best.plain] = true;
     renderList();
     if (!state.visible.some((r) => r.m.id === id)) { state.search = id; $("q").value = id; state.searchAll = true; renderList(); }
   }
   if (tab) state.tab = tab;
   selectModel(id, "center");
+}
+// A link into the page, such as BootBay's "Open in TensorTailor" from its search (search-index.json, made by
+// web/build.mjs): "#m:<owner>~<name>" opens that model, "#help-<part>" opens that part of Help. The hash comes from
+// outside, so only an exact model name of this page's list or a Help heading counts, and a link never looks up a
+// model on Hugging Face (an opened model then does the usual checks of the detail panel).
+const HASH_LINK = /^#[A-Za-z0-9_\-.:~]{1,120}$/;
+function openFromHash() {
+  const h = location.hash;
+  if (!state.ready || !HASH_LINK.test(h)) return;
+  if (h.startsWith("#help-")) {
+    const t = document.getElementById(h.slice(1));
+    if (t && t.tagName === "H3" && t.closest("#dlgHelp")) openHelp(t.id);
+    else toast("This link points to a part of Help that this version of TensorTailor does not have.");
+    return;
+  }
+  if (!h.startsWith("#m:")) return;
+  const id = h.slice(3).replace(/~/g, "/");
+  if (state.results.some((r) => r.m.id === id)) { state.lookup = null; showModel(id, "overview"); return; }
+  if (state.catalog.some((c) => c.name === id)) {
+    const msg = "This model is in the list, but llmfit leaves it out of its ranking on this PC: " + NOT_RANKED;
+    setView("models");
+    if (hfRepoId(id) === id) { state.lookup = { id, msg }; state.search = id; $("q").value = id; state.searchAll = true; renderList(); }
+    else toast(msg);
+    return;
+  }
+  toast("This link points to a model that is not in this page's list (it may come from another version of TensorTailor).");
 }
 function moveSelection(step) { const ids = state.visible.map((r) => r.m.id); if (!ids.length) return; const i = ids.indexOf(state.selected); selectModel(ids[clamp(i < 0 ? 0 : i + step, 0, ids.length - 1)], true); }
 function startTyping(tps) {
@@ -6015,6 +6042,8 @@ function wire() {
     state.bootMs = Math.round(performance.now() - t0);
     await recompute();
     ensureLmsLinks();
+    openFromHash();
+    addEventListener("hashchange", openFromHash);
   } catch (e) {
     banner("The engine could not start: " + e.message, "err");
   }

@@ -7,11 +7,20 @@ a day with a release names it. The commits are in backticks at the end of each l
 
 ### Added
 
+- **search-index.json** for BootBay's search: the build writes it next to the page, with every model of the page's
+  own list and every part and row of the Help. A link at the end of the page's address opens that place:
+  `#m:Qwen~Qwen3-14B` opens the model, `#help-filename` opens that part of Help (a model that llmfit leaves out of
+  its ranking on this PC says why). It has its own Help row. Test `tools/test-search-index.json`. The weekly
+  release does not publish the file yet.
+
 - README section **Which version do I have?**: where to find the version, what a release and a `dev build` show,
   and where to find About and licences, as in the sister apps (`2968810`).
 
 ### Fixed
 
+- Opening a model from elsewhere in the page (My models, Top picks, a fetched model, a link) also turns on its
+  verdict tile when you had hidden it (for example "Runs well"); before, only "Won't fit" was turned on, and the
+  list could say "No models match" next to the open model.
 - The meaning of a k-quant name no longer seems to contradict itself ("about 4.85 bits per weight … Q4 = 4-bit"):
   when the bits per weight are above the number in the name, the Files tab and Help say why: the blocks of weights
   also store scale numbers, and in a mix (S, M, L, XL, and Q2_K) some parts stay more precise (`adb485f`).

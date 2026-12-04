@@ -12,12 +12,13 @@
 // loaded, so this script copies them from llmfit's own hf_models.json (same
 // tag as the engine) into a small table in the page.
 
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import { execSync } from "node:child_process";
 import { helpCheck } from "./help-check.mjs";
+import { makeSearchIndex } from "./search-index.mjs";
 
 const [pkg = "engine/pkg-nomod", out = "dist/tensortailor.html", hfModels = "vendor/llmfit/llmfit-core/data/hf_models.json"] = process.argv.slice(2);
 
@@ -106,3 +107,15 @@ const html = template
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, html);
 console.log(`wrote ${out}: ${(html.length / 1e6).toFixed(2)} MB`, buildInfo);
+
+// search-index.json next to the page, for BootBay's search (web/search-index.mjs). It must belong to THIS page,
+// so an old one goes first; a problem here never stops the page build, it only leaves the index out.
+const indexFile = join(dirname(out), "search-index.json");
+rmSync(indexFile, { force: true });
+try {
+  const idx = makeSearchIndex({ glue, wasm, template, version: buildInfo.version || `dev build ${buildInfo.commit}` });
+  writeFileSync(indexFile, idx.json);
+  console.log(`wrote ${indexFile}: ${(Buffer.byteLength(idx.json) / 1e6).toFixed(2)} MB, ${idx.models} models, ${idx.help} Help items`);
+} catch (e) {
+  console.log(`::warning::search-index.json was not written: ${e.message}`);
+}
