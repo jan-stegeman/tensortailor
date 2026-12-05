@@ -1441,7 +1441,7 @@ details.by-hand .hint { margin-top: 6px; }
       <dt>Where "gated" comes from</dt><dd>The page carries Hugging Face's list of gated models from the day it was built (the weekly release makes a fresh one). When you open a model, TensorTailor also asks Hugging Face live and remembers that answer for 7 days. Point at a label to see where its answer comes from. The filter <b>No token needed</b> hides the gated models.</dd>
       <dt><span class="chip moe">MoE</span></dt><dd>Mixture of experts (see MoE offload). A fetched repo with only GGUF files gets it when you open the model, and a model from your LM Studio from the header of your own file: see "Mixture of experts in a GGUF repo" under Updating the model list.</dd>
       <dt>A full label line</dt><dd>When a row in the list has more labels than room, it leaves out whole labels, the least important first: licence, then live (or from LM Studio), measured and NEW, then the small icons (vision, tool use, reasoning). Point at the line to see which; the detail panel shows them all. The number of parameters always stays. The maker's name may end in "…"; in a very full line it is left out, and on a very narrow list the warnings (in LM Studio, gated, vLLM, size uncertain) go last. A memory label that does not fit leaves out its words: "23.0 GB + 63.8 GB".</dd>
-      <dt><span class="chip upg">with upgrade</span></dt><dd>At the top of the detail panel when "What if I upgrade?" is on: the verdict, the numbers and the Run commands are for the upgraded PC. The Run tab says so too; switch the upgrade off for commands that fit your PC as it is now.</dd>
+      <dt><span class="chip upg">with upgrade</span></dt><dd>At the top of the detail panel when "What if I upgrade?" is on: the verdict, the numbers and the llama.cpp and Ollama commands are for the upgraded PC. The LM Studio load settings and commands stay for your PC as it is now, because LM Studio runs on it. The Run tab says which; switch the upgrade off for llama.cpp and Ollama commands that fit your PC as it is now.</dd>
       <dt><span class="chip upg">upgrade</span></dt><dd>With the upgrade you switched on under "What if I upgrade?", this model fits fully in VRAM (runs well or runs, but tight); on your PC as it is now, it runs slower or does not fit.</dd>
       <dt><span class="chip meas">measured</span></dt><dd>The speed comes from real measurements on similar hardware (llmfit's own community results), not from an estimate: the list and the detail panel show the measured number (point at the speed for the number of runs and llmfit's formula estimate). Only PCs with the same CPU and GPU as a community result get it. Your own measurements on this PC are shown separately: see "My models: Measure".</dd>
       <dt><span class="chip vllm">vLLM</span> and others</dt><dd>The model needs another engine than llama.cpp (the label names it: vLLM or MLX); LM Studio on Windows cannot run it.</dd>
@@ -1527,7 +1527,7 @@ details.by-hand .hint { margin-top: 6px; }
       <dt>RAM speed</dt><dd>How fast system RAM is (GB/s). Sets the speed of the part that runs from RAM.</dd>
       <dt>CPU cores</dt><dd>Used for the CPU part of a model.</dd>
       <dt>Detect · Import…</dt><dd><b>Detect in browser</b> fills in the GPU name the browser shows and its VRAM from a table (and sets Number of GPUs to 1 when it was 0). When that card's VRAM is not in the table and VRAM was 0, the VRAM box is selected: type the real number. Built-in graphics (Intel UHD or Iris Xe, AMD Radeon Graphics) share the system RAM, so they set Number of GPUs and VRAM to 0, as Import… does. The browser often cannot see a second graphics card next to built-in graphics: when WebGPU shows a chip by another maker, it says so and changes nothing; otherwise use Import…. When the browser shows no name (it draws in software, it hides the name, or WebGL is off), it says why and changes nothing. When you import or change the hardware while Detect still waits for the browser, your change wins. The browser cannot tell RAM or CPU cores, so those stay as they are. <b>Import…</b> gives a PowerShell line that reads your real hardware: GPU and VRAM (also without nvidia-smi; with more than one NVIDIA card, the largest), RAM, CPU cores, the VRAM in use now (for "Kept for Windows": total minus free with nvidia-smi, else the Windows GPU counter, so AMD and Intel cards too) and the free space on the drive with LM Studio's models folder. When PowerShell says "Copied…", the values are on the clipboard: click <b>Paste from clipboard</b> in the Import window (when the browser asks to see the clipboard, click Allow; for a file on disk it can ask each time), or press Ctrl+V in its box and click <b>Use this hardware</b>. When it cannot copy, it shows the text so you can copy it yourself. A wrong paste is said in red under the box.</dd>
-      <dt>What if I upgrade?</dt><dd>One more GPU of the same kind (only with a GPU), or 128 GB more RAM. Switch one on and the whole list, the tiles and the detail panel are calculated for the upgraded PC; models that fit fully in VRAM only with the upgrade get the label "upgrade".</dd>
+      <dt>What if I upgrade?</dt><dd>One more GPU of the same kind (only with a GPU), or 128 GB more RAM. Switch one on and the whole list, the tiles and the detail panel are calculated for the upgraded PC; models that fit fully in VRAM only with the upgrade get the label "upgrade". The LM Studio advice in the Run tab and everything in My models (verdict, speed, best setting, Measure) stay for your PC as it is now, because LM Studio runs on it.</dd>
       <dt>What is it for?</dt><dd>Show only models for general use, coding, reasoning, chat, images + text or embedding.</dd>
       <dt>Context length</dt><dd>How much text the model keeps in mind. Longer context = bigger KV cache = more memory.</dd>
       <dt>KV cache</dt><dd>F16 is normal. Q8 halves the KV cache, Q4 makes it about a quarter, with a small loss in quality. The list always counts with F16. In the detail panel, Memory, the maths line, the bar, "Which file fits?" (with its note) and the Files tab's "Fits here" use your choice, and the Plan tab counts with it; the verdict and the speed stay those of the list (F16), and one line under the maths says so. For a model that does not fit, or when the smaller cache would let it fit fully in VRAM, the numbers and the bar stay F16 (the bar then shows the F16 KV cache) and that line says what your choice gives.</dd>
@@ -2010,8 +2010,9 @@ async function recompute() {
     let results = toResults(now, usableVram(upgOn));
     if (upgOn) {
       const base = await call("fitLite", JSON.stringify(hwInput(false)), ctx);
-      const baseMap = new Map(toResults(base, usableVram(false)).map((r) => [r.m.id, r.best.plain]));
-      for (const r of results) { const b = baseMap.get(r.m.id) || "nofit"; r.upgradeOnly = (b === "nofit" || b === "slower") && (r.best.plain === "well" || r.best.plain === "tight"); }
+      const baseMap = new Map(toResults(base, usableVram(false)).map((r) => [r.m.id, r.best]));
+      // r.base: llmfit's best fit on the PC as it is now, for the LM Studio advice (LM Studio runs on this PC).
+      for (const r of results) { r.base = baseMap.get(r.m.id) || null; const b = r.base ? r.base.plain : "nofit"; r.upgradeOnly = (b === "nofit" || b === "slower") && (r.best.plain === "well" || r.best.plain === "tight"); }
     }
     if (seq !== computeSeq) return;
     state.results = results;
@@ -3115,8 +3116,13 @@ function lmsFileQuant(lms, b) {
 // 85 % of the usable VRAM: leaves room for the vision projector and LM Studio's buffers.
 function lmsBudget() { return usableVram(false) * 0.85; }
 // The planner's rows (memory per context) and the longest context that fits, with KV F16 and with KV Q8_0.
+// llmfit's best fit on the PC as it is now: with "What if I upgrade?" on, r.best is the upgrade's. The LM Studio
+// advice (Run tab card and commands, My models) is always for this PC, because LM Studio runs on it.
+// r.base exists exactly when the results it belongs to were calculated with the upgrade on (also while a new
+// calculation after switching it off is still running).
+function nowBest(r) { return r.base !== undefined ? r.base || { plain: "nofit", q: r.best.q, mode: "" } : r.best; }
 function lmsPlanFor(r, lms) {
-  const fileQuant = lmsFileQuant(lms, r.best), quant = planQuant(fileQuant);
+  const fileQuant = lmsFileQuant(lms, nowBest(r)), quant = planQuant(fileQuant);
   const e = state.detail.get("lmset|" + detailKey(r.m.id) + "|" + quant);
   if (!e) setTimeout(() => loadLmsSettings(r, quant), 0);
   const budget = lmsBudget(), fits = (v) => v != null && v <= budget;
@@ -3386,28 +3392,32 @@ function tabRun(r) {
   const setRepo = repo || (lmsOnly(m.id) ? null : m.id);
   if (setRepo && !state.files.get(setRepo)) setTimeout(() => loadFiles(setRepo), 0);
   const f = repo ? state.files.get(repo) : null;
-  const file = f && f.files ? (f.files.find((x) => x.path.endsWith(".gguf") && quantOfFile(x.path) === String(b.q).toUpperCase()) || {}).path : null;
+  // LM Studio's file is the one for the PC as it is now (see nowBest); llama.cpp and Ollama follow the list.
+  const runQ = state.engine === "lms" ? nowBest(r).q : b.q;
+  const file = f && f.files ? (f.files.find((x) => x.path.endsWith(".gguf") && quantOfFile(x.path) === String(runQ).toUpperCase()) || {}).path : null;
   const ctx = r.ctx || CTX_STEPS[state.ctxIdx], kv = state.kvq;
   const lmsId = lms ? lms.id : (m.name || "").toLowerCase();
   // In LM Studio with another quant than llmfit's best file: the card talks about your own file first and
   // names llmfit's pick as an option (higher quality but tighter, or smaller but lower quality).
   const ownQ = state.engine === "lms" ? lmsOwnQuant(lms) : "";
-  const own = ownQ && ownQ !== String(b.q).toUpperCase();
+  // LM Studio runs on this PC: its card, commands and file advice use the fit on the PC as it is now (nowBest).
+  const bn = nowBest(r), upgOn = state.upg.gpu || state.upg.ram;
+  const own = ownQ && ownQ !== String(bn.q).toUpperCase();
   const qBits = (q) => /^F32/i.test(q) ? 32 : /^B?F16/i.test(q) ? 16 : Number((/^I?Q(\d)/i.exec(q) || [])[1] || 0);
-  const otherFile = !own ? "" : `<p class="hint">${qBits(b.q) > qBits(ownQ)
-    ? `Higher quality: <b>${esc(b.q)}</b>, llmfit's best file for this PC (${esc(memLabel(b))}, ${esc(PLAIN[b.plain].label.toLowerCase())}). It is a new download (tab <b>Files</b>) and leaves less room for context than your ${esc(ownQ)}.`
-    : qBits(b.q) < qBits(ownQ) ? `llmfit's best file for this PC is <b>${esc(b.q)}</b> (${esc(memLabel(b))}): smaller, so it fits with more room, but lower quality than your ${esc(ownQ)}.`
-    : `llmfit's best file for this PC is <b>${esc(b.q)}</b> (${esc(memLabel(b))}), about the same size as your ${esc(ownQ)}.`}</p>`;
+  const otherFile = !own || bn.plain === "nofit" ? "" : `<p class="hint">${qBits(bn.q) > qBits(ownQ)
+    ? `Higher quality: <b>${esc(bn.q)}</b>, llmfit's best file for this PC (${esc(memLabel(bn))}, ${esc(PLAIN[bn.plain].label.toLowerCase())}). It is a new download (tab <b>Files</b>) and leaves less room for context than your ${esc(ownQ)}.`
+    : qBits(bn.q) < qBits(ownQ) ? `llmfit's best file for this PC is <b>${esc(bn.q)}</b> (${esc(memLabel(bn))}): smaller, so it fits with more room, but lower quality than your ${esc(ownQ)}.`
+    : `llmfit's best file for this PC is <b>${esc(bn.q)}</b> (${esc(memLabel(bn))}), about the same size as your ${esc(ownQ)}.`}</p>`;
   let body = "", base = "", ctxShown = ctx;
   if (state.engine === "lms") {
     base = "http://127.0.0.1:1234/v1";
     // The command follows the settings card above it: the same context, and "--gpu max" only when the model
     // fits fully in VRAM or is a mixture of experts with expert offload (else LM Studio chooses the GPU share itself).
-    const lp = b.plain !== "nofit" ? lmsPlanFor(r, lms) : null;
+    const lp = bn.plain !== "nofit" ? lmsPlanFor(r, lms) : null;
     const planned = !!(lp && lp.e && !lp.e.loading && !lp.e.error);
     // A mixture of experts with expert offload keeps all its layers on the GPU too (the experts per layer are
     // LM Studio's own setting): without "--gpu max", lms load chose a lower GPU share (measured: 16 instead of 72 tok/s).
-    const allGpu = planned ? !!(lp.bestF16 || lp.bestQ8 || lp.moe) : b.mode === "GPU";
+    const allGpu = planned ? !!(lp.bestF16 || lp.bestQ8 || lp.moe) : bn.plain !== "nofit" && bn.mode === "GPU";
     const ctxCmd = planned ? lmsCtxRec(r, lp.bestF16, lp.bestQ8, lp.moe) : ctx;
     ctxShown = ctxCmd;
     const getArg = repo ? psArg(repo) : null, loadArg = psArg(lmsId);
@@ -3438,9 +3448,12 @@ function tabRun(r) {
   }
   const opencode = JSON.stringify({ provider: { local: { npm: "@ai-sdk/openai-compatible", options: { baseURL: base }, models: { [lmsId]: {} } } } }, null, 2);
   const codex = `[model_providers.local]\nname = "Local"\nbase_url = "${base}"\n\n[profiles.local]\nmodel_provider = "local"\nmodel = ${tomlStr(lmsId)}`;
-  return `${state.engine === "lms" && b.plain !== "nofit" ? lmsSettingsCard(r, setRepo, file) : ""}<section class="card"><div class="card-head"><h2>Run it on this PC</h2><span class="seg">${[["lms", "LM Studio"], ["llama", "llama.cpp"], ["ollama", "Ollama"]].map(([k, l]) => `<button data-engine="${k}" aria-pressed="${state.engine === k}">${l}</button>`).join("")}</span></div>
-    ${state.upg.gpu || state.upg.ram ? `<div class="warn-box" style="margin:0 0 10px"><b>With upgrade.</b> "What if I upgrade?" is on, so these commands are for the upgraded PC (for example all layers on the GPU). Switch it off for commands that fit your PC as it is now.</div>` : ""}
-    <p class="hint" style="margin-top:0">${own ? `Your file in LM Studio · quant <b>${esc(ownQ)}</b>` : `${file ? `File <b>${esc(file)}</b> · ` : ""}quant ${esc(b.q)}`} · context ${fmtCtx(ctxShown)} · KV cache ${kv.toUpperCase()} · listens only on this PC (127.0.0.1).</p>${body}</section>
+  // With the upgrade on, LM Studio's part (card and commands) stays for the PC as it is now; llama.cpp and Ollama
+  // show the upgraded PC's commands. The note says which.
+  const lmsUpg = upgOn && state.engine === "lms" ? `<div class="warn-box" style="margin:0 0 10px"><b>With upgrade.</b> "What if I upgrade?" is on, but LM Studio runs on your current PC, so the load settings and commands here are for your PC as it is now${bn.plain === "nofit" ? " (this model does not fit on it, so there are no load settings)" : ""}. The verdict and the numbers in Overview are for the upgraded PC.</div>` : "";
+  return `${lmsUpg}${state.engine === "lms" && bn.plain !== "nofit" ? lmsSettingsCard(r, setRepo, file) : ""}<section class="card"><div class="card-head"><h2>Run it on this PC</h2><span class="seg">${[["lms", "LM Studio"], ["llama", "llama.cpp"], ["ollama", "Ollama"]].map(([k, l]) => `<button data-engine="${k}" aria-pressed="${state.engine === k}">${l}</button>`).join("")}</span></div>
+    ${upgOn && state.engine !== "lms" ? `<div class="warn-box" style="margin:0 0 10px"><b>With upgrade.</b> "What if I upgrade?" is on, so these commands are for the upgraded PC (for example all layers on the GPU). Switch it off for commands that fit your PC as it is now.</div>` : ""}
+    <p class="hint" style="margin-top:0">${own ? `Your file in LM Studio · quant <b>${esc(ownQ)}</b>` : `${file ? `File <b>${esc(file)}</b> · ` : ""}quant ${esc(runQ)}`} · context ${fmtCtx(ctxShown)} · KV cache ${kv.toUpperCase()} · listens only on this PC (127.0.0.1).</p>${body}</section>
   <section class="card"><div class="card-head"><h2>Use it in an AI agent</h2></div>
     <p class="hint" style="margin-top:0">Base address <code>${base}</code> · model <code>${esc(lmsId)}</code></p>
     <div class="card-head" style="margin:10px 0 0"><small>OpenCode — opencode.json</small><button class="btn small" data-copy="${esc(opencode)}" data-what="OpenCode settings">Copy</button></div><pre class="block">${esc(opencode)}</pre>
@@ -3536,13 +3549,14 @@ function renderDetail() {
   const meta = [`${fmtParams(m.params)} parameters`, m.moe ? `MoE${m.active ? " · " + fmtParams(m.active) + " active" : ""}` : "", `max ${fmtCtx(m.ctx)} context`].filter(Boolean);
   // Your file's quant: from the matched file name when LM Studio gives none (seen: an empty name for Q4_K_P).
   const lmsQ = lms ? lmsOwnQuant(lms) || String(lms.quantization || "").toUpperCase() : "";
-  const action = lms && state.lms.online && !/embed/i.test(lms.type) && b.plain !== "nofit"
+  // Load in LM Studio: only when the model fits on the PC as it is now (the Run tab's card has no settings else).
+  const action = lms && state.lms.online && !/embed/i.test(lms.type) && nowBest(r).plain !== "nofit"
     ? `<button class="btn primary small" data-headload="${esc(m.id)}" title="Opens the Run tab and shows what will be sent to LM Studio first">Load in LM Studio…</button>`
     : (ggufSources(m).length || /gguf/i.test(m.id)) && b.plain !== "nofit" ? `<button class="btn primary small" data-tab="files" title="Opens the Files tab: the file marked 'best for this PC' has the Download button">Choose a file to download</button>` : "";
   $("detail").innerHTML = `<section class="card dhead">
     <div class="dh-top">${avatar(m, true)}<div class="dh-name"><h1 class="d-title${m.name.length > 26 ? " long" : ""}" title="${esc(m.name)}">${esc(m.name)}</h1><a class="d-id" href="${esc(hfHref(m.id))}" target="_blank" rel="noopener" title="${lmsOnly(m.id) ? "Made from LM Studio's data: no Hugging Face page is known. Search Hugging Face for it" : "Open on Hugging Face: huggingface.co/" + esc(m.id)}">${lmsOnly(m.id) ?"No Hugging Face page known · search Hugging Face" : `huggingface.co/${esc(m.id)}`}↗</a></div><button class="btn icon fav" data-watch="${esc(m.id)}" aria-pressed="${fav}" aria-label="Favourite" title="Favourite (W): see all favourites with 'Only my favourites'">${fav ? "★" : "☆"}</button></div>
     <div class="d-facts">${capIcons(m.caps, m)}${mtpTag(m)}${m.fromLms ? `<span class="tag okay" title="${esc(CHIP_TIP.fromLms)}">from LM Studio</span>` : m.live ? `<span class="tag okay" title="${esc("Not in llmfit's list: fetched live from Hugging Face and converted with llmfit's own code" + moeNote(m.id))}">live from Hugging Face${m.live !== "yes" ? " · " + esc(m.live) : ""}</span>` : ""}${lms ? `<span class="chip lms" title="${esc(CHIP_TIP.lms)}">in LM Studio</span>` : ""}<span class="d-meta">${meta.map((x) => `<span class="mi">${esc(x)}</span>`).join(" · ")}</span></div>
-    <div class="d-answer v-${b.plain}">${verdict(b.plain)}${state.upg.gpu || state.upg.ram ? `<span class="chip upg" title="What if I upgrade? is on: this verdict, the numbers and the commands are for the upgraded PC, not for your PC as it is now.">with upgrade</span>` : ""}<span class="d-file" title="${esc("The quantization (file version) llmfit picks for this PC. Overview, Files and the commands use it.")}">Best file <b>${esc(b.q)}</b></span>${lmsQ ? `<span class="d-file" title="The file you have in LM Studio. The LM Studio settings in Run are for this file.">In LM Studio <b>${esc(lmsQ)}</b></span>` : ""}<span class="spacer"></span>${action}</div>
+    <div class="d-answer v-${b.plain}">${verdict(b.plain)}${state.upg.gpu || state.upg.ram ? `<span class="chip upg" title="What if I upgrade? is on: this verdict, the numbers and the llama.cpp and Ollama commands are for the upgraded PC. The LM Studio settings and commands stay for your PC as it is now.">with upgrade</span>` : ""}<span class="d-file" title="${esc(state.upg.gpu || state.upg.ram ? "The quantization (file version) llmfit picks for the upgraded PC. Overview, Files and the llama.cpp and Ollama commands use it; LM Studio uses the pick for your PC as it is now." : "The quantization (file version) llmfit picks for this PC. Overview, Files and the commands use it.")}">Best file <b>${esc(b.q)}</b></span>${lmsQ ? `<span class="d-file" title="The file you have in LM Studio. The LM Studio settings in Run are for this file.">In LM Studio <b>${esc(lmsQ)}</b></span>` : ""}<span class="spacer"></span>${action}</div>
     <div class="tabs" role="tablist" aria-label="Details">${tabs.map(([k, l]) => `<button role="tab" id="tab-${k}" data-tab="${k}" aria-selected="${state.tab === k}" aria-controls="detailPanel" tabindex="${state.tab === k ? 0 : -1}">${l}</button>`).join("")}</div></section><div class="tab-panel" role="tabpanel" id="detailPanel" aria-labelledby="tab-${state.tab}">${body}</div>`;
   if (state.tab === "files") fitFileNames();
   restoreFocus(focusKey);
@@ -4489,7 +4503,7 @@ function simGroupsCard(totalGB) {
       // The same verdict and speed as the table above (llmfit when matched, scaled to your file; else the rough one).
       const rough = !cat && x.sizeGB > 0 ? roughFromFile(x, Math.min(CTX_STEPS[state.ctxIdx], x.max_context_length || 32768), "fp16") : null;
       const est = measEstimate(x);
-      const plain = cat ? cat.best.plain : rough ? rough.plain : null, range = est && est.hi > 0 ? speedRange({ tps: est.hi, lo: est.lo, hi: est.hi }) : "—";
+      const plain = cat ? nowBest(cat).plain : rough ? rough.plain : null, range = est && est.hi > 0 ? speedRange({ tps: est.hi, lo: est.lo, hi: est.hi }) : "—";
       return `<tr><td${how.length > 1 ? ` title="${esc("Made from (Hugging Face's base models, step by step):\n" + how.join("\n→ "))}"` : ""}><b>${esc(x.name)}</b>${how.length ? `<div class="hash">${esc(how[0])}</div>` : ""}</td>
         <td><span class="quant">${esc(lmsOwnQuant(x) || x.quantization || "—")}</span></td><td class="r">${x.sizeGB ? gb(x.sizeGB) : "—"}</td>
         <td style="white-space:nowrap">${plain ? verdict(plain) + (range !== "—" ? ` <small>${range} tok/s</small>` : "") : "—"}</td><td style="font-size:12.5px;color:var(--muted)">${esc(best.text)}</td>
@@ -4609,8 +4623,9 @@ const MEAS_PROMPT = "Write a story of about 250 words about a lighthouse keeper 
 // token, so the range is scaled by (size of llmfit's file) / (size of your file).
 function measEstimate(x) {
   const cat = catalogFor(x), loc = state.localGguf.byId.get(x.id);
-  if (cat && cat.best.fhi > 0) {
-    const b = cat.best, ownQ = lmsOwnQuant(x), P = cat.m.params || 0;  // billions
+  // The fit on the PC as it is now (see nowBest): LM Studio measures this PC, also with "What if I upgrade?" on.
+  if (cat && nowBest(cat).fhi > 0) {
+    const b = nowBest(cat), ownQ = lmsOwnQuant(x), P = cat.m.params || 0;  // billions
     const ownGB = loc && (loc.total || loc.size) ? (loc.total || loc.size) / 1e9 : x.sizeGB;
     let k = 1;
     // Also scaled when LM Studio names no quant: the size of your file is known.
@@ -4922,12 +4937,12 @@ function viewMine() {
     const cat = catalogFor(x);
     const ctxNow = Math.min(CTX_STEPS[state.ctxIdx], x.max_context_length || 32768);
     const rough = !cat && !isEmb && x.sizeGB > 0 ? roughFromFile(x, ctxNow, "fp16") : null;
-    const plain = cat ? cat.best.plain : rough ? rough.plain : null;
+    const plain = cat ? nowBest(cat).plain : rough ? rough.plain : null;
     // The speed of YOUR file: llmfit counts its own best file (often another quant), so its range is scaled to your
     // file by size (measEstimate, the same estimate Measure compares with).
     const est = isEmb ? null : measEstimate(x);
     const range = est && est.hi > 0 ? speedRange({ tps: est.hi, lo: est.lo, hi: est.hi }) : "—";
-    const rangeTip = !est ? "" : est.src !== "llmfit" ? "Rough estimate from the size of your file." : est.scaled ? `Estimate for your ${est.ownQ ? est.ownQ + " " : ""}file${est.ownQ ? "" : " (LM Studio names no quant)"}. llmfit counts its best file ${est.q} (${speedRange(cat.best)} tok/s); the speed is scaled to your file by size.` : `llmfit's estimate for ${est.q}, ${est.ownQ ? "the quant of your file" : "about the size of your file"}.`;
+    const rangeTip = !est ? "" : est.src !== "llmfit" ? "Rough estimate from the size of your file." : est.scaled ? `Estimate for your ${est.ownQ ? est.ownQ + " " : ""}file${est.ownQ ? "" : " (LM Studio names no quant)"}. llmfit counts its best file ${est.q} (${speedRange(nowBest(cat))} tok/s); the speed is scaled to your file by size.` : `llmfit's estimate for ${est.q}, ${est.ownQ ? "the quant of your file" : "about the size of your file"}.`;
     const best = isEmb ? { text: "", tip: "", warn: "" } : mineBestSetting(x, cat);
     const tipText = best.text;
     const warn = best.warn ? `<div class="hash" style="color:var(--marginal)">Loaded at ${fmtCtx(x.loadedCtx)}: ${best.warn}.</div>` : "";

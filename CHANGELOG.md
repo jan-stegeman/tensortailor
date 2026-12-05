@@ -50,6 +50,14 @@ a day with a release names it. The commits are in backticks at the end of each l
 
 ### Fixed
 
+- With "What if I upgrade?" on, the Run tab said that all commands were for the upgraded PC, but the LM Studio
+  load settings above them counted with your PC as it is now, for the file llmfit picks for the upgraded PC (for
+  example Q8_0 where Q6_K is the best file now). My models showed the upgraded PC's verdict and speed, and Measure
+  saved the upgraded PC's estimate next to a speed measured on your PC. The LM Studio card, its commands, "Load in
+  LM Studio…" and My models (verdict, speed, best setting, Measure) now stay for your PC as it is now, with its own
+  best file, because LM Studio runs on it; a note above the card says so, and a model that fits only with the
+  upgrade gets no load settings and no `--gpu max`. The llama.cpp and Ollama commands stay for the upgraded PC.
+  Help says so. Test `tools/test-upgrade-lms.json`.
 - Quant names: a file named `…-Q4_K_XL…` was read as `Q4_K`, a quant in a folder name (such as `BF16`) won over
   the quant in the file's own name, and a quant inside another word counted too (the `Q1_0` in `TQ1_0`, the `BF16`
   in `BF16Vision`). The file name now comes first, and only a whole part of the name counts. An F32 file got the
@@ -60,7 +68,7 @@ a day with a release names it. The commits are in backticks at the end of each l
   on the GPU, and for a CPU+GPU model only when KV cache Q8_0 or Q4_0 brings it under 98 % of the VRAM (as
   Overview says). Help says so. Test `tools/test-quant-names.json`; the MXFP steps of `tools/test-review2.json`
   (W2) and `tools/test-review3.json` now expect MXFP4 and MXFP8 to keep their own plan (they expected Q4_K_M and
-  Q8_0).
+  Q8_0) (`0645786`).
 - My models counted only part 1 of a model file that is split in parts (`-00001-of-00002.gguf`). So the speed of
   your file came out too high, up to twice for a file in 2 parts and more for more parts (llmfit's range is scaled
   to the size of your file), and the vision
