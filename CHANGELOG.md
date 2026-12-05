@@ -19,7 +19,12 @@ a day with a release names it. The commits are in backticks at the end of each l
   label on a selected row now keeps a solid background under its own colour, at least 5.0:1. Test
   `tools/test-row-chips.json` (`29fdd2f`).
 - A row that won't fit is no longer faded to 75%: that took its maker line to 3.5:1 and a gated label to 3.2:1. Now
-  only its model name is grey; the maker, the labels and the numbers keep their full colour. Help says so.
+  only its model name is grey; the maker, the labels and the numbers keep their full colour. Help says so
+  (`65bffde`).
+- A knocked-out card in Battle is no longer faded to 75%: that took "Knocked out", the quantisation line and the
+  warning below 4.5:1 (3.2:1 in the light theme). Now only its model name is grey, as in the list (also in "Save as
+  picture"), and all text on the card reaches at least 5.0:1. The × that removes a filter chip is no longer faded either (it was 3.3:1, now
+  5.1:1). Help says so. Test step C6 + C7 in `tools/test-screen-review.json`.
 
 ## [2026.12.04] - 2026-12-04
 
