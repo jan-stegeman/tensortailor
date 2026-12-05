@@ -6024,9 +6024,13 @@ function loadPrefs() {
   try { p = JSON.parse(safeGet("localStorage", PREFS_KEY) || "null"); } catch (e) { p = null; }
   if (!p || typeof p !== "object") return;
   if (p.f && typeof p.f === "object") {
+    // A language, size or feature the menus do not have (an older version, a hand-edited value) is dropped: the filter
+    // strip reads the chosen menu item, and an unknown feature would hide every model without a way to see why.
     const caps = Array.isArray(p.f.caps) ? p.f.caps : [];
-    for (const k of Object.keys(state.f)) if (k !== "caps" && typeof p.f[k] === typeof state.f[k]) state.f[k] = p.f[k];
-    state.f.caps = new Set(caps.filter((c) => typeof c === "string"));
+    const known = { lang: [...$("fLang").options].map((o) => o.value), size: [...$("fSize").options].map((o) => o.value) };
+    const capNames = new Set([...document.querySelectorAll("#capChips [data-cap]")].map((b) => b.dataset.cap));
+    for (const k of Object.keys(state.f)) if (k !== "caps" && typeof p.f[k] === typeof state.f[k] && (!known[k] || known[k].includes(p.f[k]))) state.f[k] = p.f[k];
+    state.f.caps = new Set(caps.filter((c) => typeof c === "string" && capNames.has(c)));
   }
   if (p.show && typeof p.show === "object") for (const k of Object.keys(state.show)) if (typeof p.show[k] === "boolean") state.show[k] = p.show[k];
   if (typeof p.useCase === "string" && USE_CASES.some(([k]) => k === p.useCase)) state.useCase = p.useCase;
@@ -6050,8 +6054,9 @@ function renderActiveFilters() {
   const chip = (key, label) => chips.push(`<button class="af-chip" data-unfilter="${esc(key)}" title="Remove this filter">${esc(label)} <span aria-hidden="true">×</span></button>`);
   if (state.useCase !== "all") chip("use", "For: " + ((USE_CASES.find(([k]) => k === state.useCase) || [])[1] || state.useCase));
   FILTER_BOXES.forEach(([, k, l]) => { if (f[k]) chip("f:" + k, l); });
-  if (f.lang) chip("lang", "Language: " + $("fLang").selectedOptions[0].textContent);
-  if (f.size) chip("size", "Size: " + $("fSize").selectedOptions[0].textContent);
+  const menuText = (id, v) => ([...$(id).options].find((o) => o.value === v) || { textContent: v }).textContent;
+  if (f.lang) chip("lang", "Language: " + menuText("fLang", f.lang));
+  if (f.size) chip("size", "Size: " + menuText("fSize", f.size));
   for (const c of f.caps) chip("cap:" + c, { vision: "Vision", tools: "Tool use", reason: "Reasoning" }[c] || c);
   for (const k of Object.keys(state.show)) if (!state.show[k]) chip("show:" + k, "Hidden: " + PLAIN[k].label);
   const el = $("activeFilters");

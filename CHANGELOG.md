@@ -50,13 +50,17 @@ a day with a release names it. The commits are in backticks at the end of each l
 
 ### Fixed
 
+- A saved filter with a language or size that the menus do not have (from an older version or a hand-edited
+  value) stopped the list at every start: the strip above the list could not find the menu item and the list stayed
+  empty. A saved feature that the app does not know hid every model. Both are now dropped when the page starts;
+  the other saved choices stay. Test `tools/test-prefs-guard.json`.
 - On a PC without a GPU (Number of GPUs 0), the LM Studio card in the Run tab said "0 GB VRAM", that the model
   "does not fit fully in VRAM" and to lower GPU Offload until it fits in VRAM, and Load asked LM Studio to put the
   KV cache on the GPU (`offload_kv_cache_to_gpu: true`). My models said "Tight even at 4K (8.0 GB of 0.0 GB)".
   Both now say that the model runs on the CPU from system RAM (GPU Offload 0, KV cache at normal size, the memory
   for a short context), or that it does not fit in system RAM. Load keeps the KV cache in system RAM, and its
   window says so; "Memory per context" no longer colours every number as not fitting. Help says so. Test
-  `tools/test-no-gpu.json`.
+  `tools/test-no-gpu.json` (`97e2151`).
 - With "What if I upgrade?" on, the Run tab said that all commands were for the upgraded PC, but the LM Studio
   load settings above them counted with your PC as it is now, for the file llmfit picks for the upgraded PC (for
   example Q8_0 where Q6_K is the best file now). My models showed the upgraded PC's verdict and speed, and Measure
