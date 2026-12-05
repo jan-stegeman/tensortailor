@@ -3,6 +3,15 @@
 All notable changes to TensorTailor are written down here, newest first. Each block is one day, labelled with its date;
 a day with a release names it. The commits are in backticks at the end of each line.
 
+## [2026.12.05] - 2026-12-05
+
+### Changed
+
+- In the light theme, the green of "Runs well" and the amber of "Runs, but tight" are a little darker (`#0f763a` and `#9f5006`,
+  from the shared house style of the sister apps). A status label on its light tint now has a contrast of at least
+  4.5:1, the level that WCAG AA asks for, on every plain background of the page (4.64:1 on the page background; it
+  was 4.40:1 there, and 4.29:1 on the darkest panel). The dark theme is unchanged.
+
 ## [2026.12.04] - 2026-12-04
 
 ### Added
@@ -48,7 +57,7 @@ a day with a release names it. The commits are in backticks at the end of each l
 - A model from your LM Studio that llmfit's list does not have (label **from LM Studio**, or fetched for it) is no
   longer always dense: once TensorTailor has read your models folder, it gets the experts from the header of your own
   file, with the same formula, and My models names it under the list. LM Studio's size label "8x7B" now counts as
-  8 × 7B, as llmfit counts that name (it was read as 7B).
+  8 × 7B, as llmfit counts that name (it was read as 7B) (`a0ce4d8`).
 - A fetched model could disappear when two updates of the list ran at the same time (for example a fetch while the
   models of LM Studio were added): it counted as "merged into llmfit's list". The updates now run one after the other.
 
