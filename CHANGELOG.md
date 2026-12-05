@@ -5,6 +5,19 @@ a day with a release names it. The commits are in backticks at the end of each l
 
 ## [2026.12.05] - 2026-12-05
 
+### Added
+
+- A mixture of experts that does not fit fully in VRAM now gets real advice in My models and in the Run tab's LM
+  Studio card, instead of "Tight even at 8K: keep the context small". All layers stay on the GPU, and a new setting
+  "Force MoE weights onto CPU" (LM Studio: "Number of layers for which to force MoE weights onto CPU") names how many
+  layers keep their experts in system RAM. It is given for the context you work with and for a longer one, for example
+  "64K with the experts of 6 of 41 layers on the CPU · 128K: 8 layers" for Qwen4-35B-A3B on an RTX 3090. Each layer
+  counts as 95 % of the planner's weights divided by the number of layers (llmfit's rule). Measured in LM Studio
+  0.4.30 for that model (Auto Fit off): each layer freed 0.50 GB (estimate 0.47 GB), and 6 layers at 64K loaded with
+  67-77 tok/s. The layer count comes from your own file, llmfit's list or a GGUF header the Run tab read. LM Studio's
+  API cannot set it, so the load window says to set it in LM Studio. The `lms load` command gets `--gpu max` for such
+  a model. Help says so. Test `tools/test-moe-cpu.json`.
+
 ### Changed
 
 - In the light theme, the green of "Runs well" and the amber of "Runs, but tight" are a little darker (`#0f763a` and `#9f5006`,
@@ -24,7 +37,7 @@ a day with a release names it. The commits are in backticks at the end of each l
 - A knocked-out card in Battle is no longer faded to 75%: that took "Knocked out", the quantisation line and the
   warning below 4.5:1 (3.2:1 in the light theme). Now only its model name is grey, as in the list (also in "Save as
   picture"), and all text on the card reaches at least 5.0:1. The × that removes a filter chip is no longer faded either (it was 3.3:1, now
-  5.1:1). Help says so. Test step C6 + C7 in `tools/test-screen-review.json`.
+  5.1:1). Help says so. Test step C6 + C7 in `tools/test-screen-review.json` (`c14dd07`).
 
 ## [2026.12.04] - 2026-12-04
 

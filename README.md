@@ -32,8 +32,9 @@ only checked to run, not compared.
   parts. If the joined file differs, it is removed and joined once more from the checked parts, so a damaged file
   never stays in LM Studio's folder. For a file that was already there and differs, **Download again** deletes it
   (after you confirm) and downloads it anew. Another file with the same name is never overwritten.
-- **Load it in LM Studio.** Tab **Run** shows the LM Studio load settings for your PC. **Load in LM Studio with
-  these settings** loads the model for you. You see what will be sent first.
+- **Load it in LM Studio.** Tab **Run** shows the LM Studio load settings for your PC. For a mixture of experts
+  that is too big for your VRAM, it says how many layers keep their experts in system RAM ("Force MoE weights onto
+  CPU"). **Load in LM Studio with these settings** loads the model for you. You see what will be sent first.
 - **Check your own models.** **My models** lists the models in LM Studio, how well they run here, the speed of
   your own file (llmfit's estimate scaled to its size) and the best setting (the same advice as tab Run). Give it LM Studio's models folder once, and it reads the header of each model file: layers, maximum
   context and MTP, like LM Studio itself shows them, and the size of the KV cache (the memory for the context). LM Studio models that llmfit's list does not have are added
