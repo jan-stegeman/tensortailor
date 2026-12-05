@@ -1394,7 +1394,7 @@ details.by-hand .hint { margin-top: 6px; }
       <dt><span class="badge perfect">Runs well</span></dt><dd>Fits fully in VRAM with room to spare.</dd>
       <dt><span class="badge marginal">Runs, but tight</span></dt><dd>Fits in VRAM, but with little room left. A longer context or another program can push it over.</dd>
       <dt><span class="badge good">Runs, but slower</span></dt><dd>Part of the model runs from system RAM, or there is no GPU.</dd>
-      <dt><span class="badge tight">Won't fit</span></dt><dd>VRAM and RAM together are too small. In the list such a row has its model name in grey (hidden by default: the tile <b>Won't fit</b> shows them).</dd>
+      <dt><span class="badge tight">Won't fit</span></dt><dd>The model needs more than 98 % of the memory it can use (llmfit's limit): VRAM and RAM together, or for MoE offload the part that must stay in VRAM. The maths line in the detail panel shows both numbers. In the list such a row has its model name in grey (hidden by default: the tile <b>Won't fit</b> shows them).</dd>
       <dt>GPU</dt><dd>Everything in VRAM. The list shows no line under the verdict then.</dd>
       <dt>CPU+GPU</dt><dd>Part in VRAM, part in system RAM.</dd>
       <dt>MoE offload</dt><dd>A "mixture of experts" model: it has many experts but uses only a few per word. The unused experts wait in system RAM, so even a very big model can run, more slowly.</dd>
@@ -1530,7 +1530,7 @@ details.by-hand .hint { margin-top: 6px; }
       <dt>What if I upgrade?</dt><dd>One more GPU of the same kind (only with a GPU), or 128 GB more RAM. Switch one on and the whole list, the tiles and the detail panel are calculated for the upgraded PC; models that fit fully in VRAM only with the upgrade get the label "upgrade".</dd>
       <dt>What is it for?</dt><dd>Show only models for general use, coding, reasoning, chat, images + text or embedding.</dd>
       <dt>Context length</dt><dd>How much text the model keeps in mind. Longer context = bigger KV cache = more memory.</dd>
-      <dt>KV cache</dt><dd>F16 is normal. Q8 halves the KV cache, Q4 makes it about a quarter, with a small loss in quality. The list always counts with F16. In the detail panel, Memory, the maths line, the bar, "Which file fits?" (with its note) and the Files tab's "Fits here" use your choice, and the Plan tab counts with it; the verdict and the speed stay those of the list (F16), and one line under the maths says so. When the smaller cache would let the model fit fully in VRAM (or fit at all), the numbers stay F16 and that line says what your choice gives.</dd>
+      <dt>KV cache</dt><dd>F16 is normal. Q8 halves the KV cache, Q4 makes it about a quarter, with a small loss in quality. The list always counts with F16. In the detail panel, Memory, the maths line, the bar, "Which file fits?" (with its note) and the Files tab's "Fits here" use your choice, and the Plan tab counts with it; the verdict and the speed stay those of the list (F16), and one line under the maths says so. For a model that does not fit, or when the smaller cache would let it fit fully in VRAM, the numbers and the bar stay F16 (the bar then shows the F16 KV cache) and that line says what your choice gives.</dd>
       <dt>Your choices are kept</dt><dd>Filters, what it is for, context length, KV cache, sort and the four verdict tiles are kept in this browser, also after a reload. <b>Reset</b> (Filters) puts the filters back to the start values. Your hardware is a short summary; <b>Edit hardware</b> opens the fields, <b>Detect in browser</b> and <b>Import…</b>. A saved hardware value that is not a valid number or name (other local pages can share this browser's storage) is replaced by the start value.</dd>
       <dt>Storage full</dt><dd>When this browser's storage for TensorTailor is full, a message says that a change was not saved: it works until you close the page. Fetched models take the most room: <b>Tools → Catalog → Remove fetched models</b> frees it.</dd>
       <dt>Search</dt><dd>Type a name or a publisher (for example bartowski). Several words find models that have all of them, in any order: <b>qwen3 14b</b> finds Qwen3-14B. From 2 letters, a line above the list shows how many matches your filters hide (<b>Show all</b> turns the filters off for this search; <b>Filters on again</b> turns them back on). Press Enter on an exact model name (or a pasted link) to open its Files tab; Enter on a word that matches nothing at all searches Hugging Face by itself. <b>Search Hugging Face</b> finds the publisher's models and models with the text in their name, and checks them with llmfit's own code (label <span class="chip live">live</span>). Paste a Hugging Face link and press Enter to check one model (the line above the list reminds you). A quant in the search (Q4_K_M, IQ4_XS, Q8_0 …) is left out, because it names a file inside a repo and Hugging Face searches repo names only; the detail panel marks that file with <b>you searched</b> in <b>Which file fits?</b> and in <b>Files</b>. An Ollama link (ollama.com/…, or an <code>ollama run</code> line) works too: a web page cannot read ollama.com, so TensorTailor looks for the same model on Hugging Face by name. Most Ollama models are GGUF files from there; <code>hf.co/&lt;repo&gt;:Q4_K_M</code> is checked as that repo.</dd>
@@ -2086,7 +2086,7 @@ const VERDICT_TIP = {
   well: "Runs well: fits fully in VRAM with room to spare.",
   tight: "Runs, but tight: fits in VRAM, but with little room left. A longer context or other programs can push it over.",
   slower: "Runs, but slower: part of the model runs from system RAM, or there is no GPU.",
-  nofit: "Won't fit: VRAM and RAM together are too small."
+  nofit: "Won't fit: it needs more than 98 % of the memory it can use (for MoE offload: of the VRAM, for the part that must stay there)."
 };
 // The memory label as plain text (tooltips, the Run tab) and as list HTML, whose words in .wide drop out when
 // the list is narrow, so the numbers stay readable instead of "16.3 GB of 2…".
@@ -2526,26 +2526,36 @@ function kvSaving(d) {
   const fp16 = alts.find((a) => a.kv_quant === "fp16"), alt = alts.find((a) => a.kv_quant === state.kvq);
   return fp16 && alt ? Math.max(0, fp16.kv_cache_gb - alt.kv_cache_gb) : 0;
 }
+// A changed copy carries kvq: the KV cache its numbers count (poolBar shows that cache, not the chosen one).
 function kvAdjusted(b, d) {
   const save = kvSaving(d);
   if (!(save > 0)) return b;
-  const need = Math.max(0.1, b.need - save);
-  if (b.mode === "GPU") return Object.assign({}, b, { need, inGpu: need });
-  // MoE offload: the KV cache sits in VRAM with the active experts; the experts in RAM stay the same.
-  if (b.mode === "MoE offload") return Object.assign({}, b, { need, inGpu: Math.max(0.1, b.inGpu - save) });
+  // Won't fit (any mode): the numbers stay llmfit's, for F16, and kvNote says what the smaller cache gives. A
+  // smaller "needed" next to the verdict read as "22 GB needed > 23 GB available: does not fit".
   if (b.level === "tight") return b;
-  if (b.mode === "CPU" || !(b.vram > 0)) return Object.assign({}, b, { need });
+  const need = Math.max(0.1, b.need - save), kvq = state.kvq;
+  if (b.mode === "GPU") return Object.assign({}, b, { need, inGpu: need, kvq });
+  // MoE offload: the KV cache sits in VRAM with the active experts; the experts in RAM stay the same.
+  if (b.mode === "MoE offload") return Object.assign({}, b, { need, inGpu: Math.max(0.1, b.inGpu - save), kvq });
+  if (b.mode === "CPU" || !(b.vram > 0)) return Object.assign({}, b, { need, kvq });
   const inGpu = Math.min(need, b.inGpu), inRam = need - inGpu;
-  return inRam > 0.05 ? Object.assign({}, b, { need, inGpu, inRam }) : b;
+  return inRam > 0.05 ? Object.assign({}, b, { need, inGpu, inRam, kvq }) : b;
 }
 // One line when the KV choice would change how the model runs (see kvAdjusted).
 function kvNote(b, d) {
   const save = kvSaving(d);
   if (!(save > 0)) return "";
+  // b.need is what llmfit weighs against the pool: for MoE offload the VRAM part (the KV cache sits there too) and
+  // the pool is the VRAM; it fits at up to 98 % of the pool (FIT_LIMIT).
   const need = Math.max(0.1, b.need - save), q = state.kvq.toUpperCase(), tail = ` The verdict, the speed and the numbers above are for KV F16, like the list; the Plan tab counts with ${q}.`;
   if (kvAdjusted(b, d) !== b) return `Memory with KV cache ${q} (${gb(save)} less). The verdict and the speed are for KV F16, like the list.`;
-  if (b.level === "tight") return need <= (b.pool || 0) ? `With KV cache ${q} it needs about ${gb(need)}, which fits in the ${gb(b.pool)} memory pool.${tail}` : `With KV cache ${q} it still needs about ${gb(need)}: more than the ${gb(b.pool)} memory pool.`;
-  if (b.vram > 0 && need <= b.vram) return `With KV cache ${q} it fits fully in VRAM: about ${gb(need)} of ${gb(b.vram)}.${tail}`;
+  if (b.level === "tight") {
+    const pool = b.pool || 0, fits = need <= pool * FIT_LIMIT;
+    if (b.mode === "MoE offload") return (fits ? `With KV cache ${q} the part in VRAM needs about ${gb(need)} of the ${gb(pool)} usable VRAM, which fits (the ${gb(b.inRam)} of experts stay in system RAM).` : `With KV cache ${q} the part in VRAM still needs about ${gb(need)}: more than 98 % of the ${gb(pool)} usable VRAM.`) + tail;
+    return (fits ? `With KV cache ${q} it needs about ${gb(need)}, which fits in the ${gb(pool)} memory pool.` : `With KV cache ${q} it still needs about ${gb(need)}: more than 98 % of the ${gb(pool)} memory pool.`) + tail;
+  }
+  // The same limit as kvAdjusted: up to 0.05 GB in RAM counts as fully in VRAM.
+  if (b.vram > 0 && need <= b.vram + 0.05) return `With KV cache ${q} it fits fully in VRAM: about ${gb(need)} of ${gb(b.vram)}.${tail}`;
   return "";
 }
 function poolBar(b, d) {
@@ -2560,7 +2570,8 @@ function poolBar(b, d) {
   const p = (v) => clamp((v / total) * 100, 0, 100).toFixed(2) + "%";
   let weights = b.need, kv = 0;
   const plan = d && d.plan;
-  if (plan) { weights = Math.min(b.need, plan.disk_size_gb); const alt = (plan.kv_alternatives || []).find((a) => a.kv_quant === state.kvq) || (plan.kv_alternatives || [])[0]; if (alt) kv = Math.min(alt.kv_cache_gb, Math.max(0, b.need - weights)); }
+  // The KV cache that b's numbers count: the chosen one when kvAdjusted changed them, else F16 (the list's).
+  if (plan) { weights = Math.min(b.need, plan.disk_size_gb); const alt = (plan.kv_alternatives || []).find((a) => a.kv_quant === (b.kvq || "fp16")) || (plan.kv_alternatives || [])[0]; if (alt) kv = Math.min(alt.kv_cache_gb, Math.max(0, b.need - weights)); }
   const engine = Math.max(0, b.need - weights - kv);
   const gpuW = Math.min(weights, b.inGpu), ramW = Math.max(0, weights - gpuW);
   const vMark = b.mode === "GPU" || !b.vram ? "" : `<span style="position:absolute;left:${p(b.vram)};top:-3px;bottom:-3px;width:2px;background:var(--text);opacity:.6"></span>`;
@@ -2568,9 +2579,19 @@ function poolBar(b, d) {
     <div class="pool-scale"><span>0</span>${b.mode !== "GPU" && b.vram ? `<span>VRAM ends at ${gb(b.vram)}</span>` : ""}<span>${gb(total)} ${b.mode === "GPU" ? "usable VRAM" : "memory pool"}</span></div>
     <div class="pool-legend"><span><i class="seg-w"></i>Model file ${gb(weights)}</span>${ramW > 0.05 ? `<span><i class="seg-ram"></i>of which in RAM ${gb(ramW)}</span>` : ""}${plan ? `<span><i class="seg-kv"></i>KV cache ${gb(kv)}</span><span><i class="seg-oh"></i>Engine + other ${gb(engine)}</span>` : ""}</div></div>`;
 }
+// llmfit's limit: a model fits while it needs at most 98 % of its pool (FIT_MARGINAL_MAX_RATIO in fit.rs).
+const FIT_LIMIT = 0.98;
 function mathLine(b) {
-  // Does not fit: checked first, so a GPU-mode row never shows a negative "free". MoE: the whole model counts.
-  if (b.level === "tight") return `${gb(memTotal(b))} needed > ${gb(b.pool)} available: does not fit`;
+  // Does not fit: checked first, so a GPU-mode row never shows a negative "free". llmfit weighs b.need against the
+  // pool: for MoE offload that is the part in VRAM against the VRAM (the experts in RAM are checked on their own).
+  if (b.level === "tight") {
+    const part = b.mode === "MoE offload" ? " in VRAM" : "", pool = `${gb(b.pool)} ${b.mode === "MoE offload" ? "usable VRAM" : "available"}`;
+    const ram = b.mode === "MoE offload" && b.inRam > 0.05 ? ` (+ ${gb(b.inRam)} experts in RAM)` : "";
+    // (Below 98 %: llmfit had another reason, such as a GPU split that vLLM refuses; its notes say which.)
+    return b.need > b.pool ? `${gb(b.need)} needed${part} > ${pool}: does not fit${ram}`
+      : b.need > b.pool * FIT_LIMIT ? `${gb(b.need)} needed${part}: more than 98 % of the ${pool}, so it does not fit${ram}`
+      : `${gb(b.need)} needed${part} of ${pool}: does not fit${ram}`;
+  }
   if (b.mode === "GPU") return `${gb(b.vram)} usable VRAM − ${gb(b.need)} needed = ${gb(b.vram - b.need)} free`;
   if (b.mode === "CPU") return `${gb(b.need)} needed from ${gb(b.pool)} RAM (no GPU)`;
   if (b.mode === "MoE offload") return `${gb(b.inGpu)} in VRAM (of ${gb(b.vram)}) + ${gb(b.inRam)} experts in RAM (slower)`;

@@ -50,10 +50,21 @@ a day with a release names it. The commits are in backticks at the end of each l
 
 ### Fixed
 
+- With KV cache Q8 or Q4 chosen, a model that does not fit no longer shows a smaller "needed" next to its verdict,
+  such as "22.0 GB needed > 23.0 GB available: does not fit". Its numbers stay F16 (llmfit's), and the line under
+  the maths says what the smaller cache gives, also when it still does not fit. When the numbers stay F16, the
+  memory bar now shows the F16 KV cache as well; before, it showed the smaller cache, so the difference appeared as
+  extra "Engine + other".
+- The maths line of a model that does not fit now weighs what llmfit weighs. llmfit counts a model as not fitting
+  when it needs more than 98 % of its memory, so the line no longer says "22.9 GB needed > 23.0 GB". For MoE offload
+  it compares the part in VRAM with the VRAM and names the experts in RAM separately, instead of "82.1 GB needed >
+  23.0 GB available". A model that would fit fully in VRAM with the smaller cache, with less than 0.05 GB left over,
+  now gets its line as well. Help says so. Test `tools/test-kv-quant.json`; step K1 + K11 of
+  `tools/test-review3.json` now expects the part in VRAM and the experts in RAM (it expected the whole model).
 - For a mixture of experts that runs with MoE offload, the memory in Compare, the CSV export (memory_gb), Sort by
   Smallest and Battle's memory round counted only the part in VRAM, not the experts in system RAM. A model with 1 GB
   in VRAM and 13 GB of experts in RAM looked like the smallest model and won the memory round. They now count VRAM
-  plus RAM, as the Overview tab already did. Help says so. Test `tools/test-moe-total.json`.
+  plus RAM, as the Overview tab already did. Help says so. Test `tools/test-moe-total.json` (`1b721a4`).
 - The "Force MoE weights onto CPU" advice was often missing, because the page did not know the number of layers of
   a model from llmfit's list: the engine left that field out. The engine now passes it on (most models have it, most
   mixtures of experts too), so the advice also comes before the Run tab has read a GGUF header. The order of the
