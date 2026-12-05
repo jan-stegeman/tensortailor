@@ -259,8 +259,11 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 .row { height: 60px; cursor: pointer; overflow: hidden; }
 
 .row[aria-selected="true"] .m-name .t { font-weight: 700; }
-.row[aria-selected="true"].is-tight .m-name, .row[aria-selected="true"].is-tight .num { opacity: 1; }
-.row.is-tight .m-name, .row.is-tight .num { opacity: .75; }
+/* A row that won't fit is calmer by its grey name only. It was faded to 75% before, which took the maker line to 3.5:1
+   and a gated chip to 3.2:1; house style: never a faded look (it reads as disabled). The name then has the grey of
+   the maker line below it; its weight still sets it apart (the user's choice "A", 2026-12-05). */
+.row.is-tight .m-name .t { color: var(--muted); }
+.row[aria-selected="true"].is-tight .m-name .t { color: var(--text); }
 .row-acts { display: flex; align-items: center; }
 .row input[type="checkbox"] { accent-color: var(--accent); margin: 0; }
 .star { border: 0; background: transparent; border-radius: 6px; color: var(--faint); line-height: 1; padding: 0; }
@@ -1390,7 +1393,7 @@ details.by-hand .hint { margin-top: 6px; }
       <dt><span class="badge perfect">Runs well</span></dt><dd>Fits fully in VRAM with room to spare.</dd>
       <dt><span class="badge marginal">Runs, but tight</span></dt><dd>Fits in VRAM, but with little room left. A longer context or another program can push it over.</dd>
       <dt><span class="badge good">Runs, but slower</span></dt><dd>Part of the model runs from system RAM, or there is no GPU.</dd>
-      <dt><span class="badge tight">Won't fit</span></dt><dd>VRAM and RAM together are too small. In the list such a row is a little paler (hidden by default: the tile <b>Won't fit</b> shows them).</dd>
+      <dt><span class="badge tight">Won't fit</span></dt><dd>VRAM and RAM together are too small. In the list such a row has its model name in grey (hidden by default: the tile <b>Won't fit</b> shows them).</dd>
       <dt>GPU</dt><dd>Everything in VRAM. The list shows no line under the verdict then.</dd>
       <dt>CPU+GPU</dt><dd>Part in VRAM, part in system RAM.</dd>
       <dt>MoE offload</dt><dd>A "mixture of experts" model: it has many experts but uses only a few per word. The unused experts wait in system RAM, so even a very big model can run, more slowly.</dd>

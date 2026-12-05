@@ -17,7 +17,9 @@ a day with a release names it. The commits are in backticks at the end of each l
 - The labels of a selected model in the list (NEW, measured, gated, licence, MoE, live, vLLM) stay readable: the
   purple tint of the selected row made them weaker, down to 3.9:1 in the light theme and 4.0:1 in the dark theme. A
   label on a selected row now keeps a solid background under its own colour, at least 5.0:1. Test
-  `tools/test-row-chips.json`.
+  `tools/test-row-chips.json` (`29fdd2f`).
+- A row that won't fit is no longer faded to 75%: that took its maker line to 3.5:1 and a gated label to 3.2:1. Now
+  only its model name is grey; the maker, the labels and the numbers keep their full colour. Help says so.
 
 ## [2026.12.04] - 2026-12-04
 
