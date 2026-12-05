@@ -1518,14 +1518,15 @@ details.by-hand .hint { margin-top: 6px; }
     <h3 id="help-hardware">Your hardware and settings (left)</h3>
     <dl>
       <dt>The tag at the top</dt><dd>Where the hardware values come from: <b>saved profile</b> (kept in this browser), <b>changed by you</b>, <b>from browser</b> (Detect) or <b>imported</b> (Import…).</dd>
-      <dt>Usable for models</dt><dd>The line under the GPU name: your VRAM minus "Kept for Windows", for example "24 GB − 1 GB = 23.0 GB VRAM". With an upgrade on, a second line gives the upgraded VRAM and RAM.</dd>
+      <dt>Usable for models</dt><dd>The line under the GPU name: your VRAM minus "Kept for Windows", for example "24 GB − 1 GB = 23.0 GB VRAM". With an upgrade on, another line gives the upgraded VRAM and RAM.</dd>
+      <dt>"Kept for Windows" (1 GB) is an estimate</dt><dd>A second line under Usable for models while "Kept for Windows" still has its start value of 1 GB, which nobody measured. Windows and your screens often use more: 3 to 4 GB with three screens. Use <b>Import…</b> to measure it, or type your own value; the line then goes away.</dd>
       <dt>GPU memory speed</dt><dd>At the top of <b>Edit hardware</b>: the speed of your graphics card's memory that llmfit uses for its speed estimate, "~936 GB/s (known card)" when the card is in llmfit's table. With no GPU: the speed of system RAM.</dd>
       <dt>VRAM per GPU · Number of GPUs</dt><dd>Memory of one graphics card, and how many identical cards you have.</dd>
       <dt>System RAM</dt><dd>Normal memory of the PC. Used when a model does not fit in VRAM.</dd>
-      <dt>Kept for Windows</dt><dd>VRAM that Windows and your screens use. Not available for models.</dd>
+      <dt>Kept for Windows</dt><dd>VRAM that Windows and your screens use. Not available for models. <b>Import…</b> measures it: the VRAM in use right now, rounded up to 0.25 GB. Pointing at the field shows when it was measured. Measure with no model loaded: when LM Studio has a model loaded, or more than 6 GB is in use (a model of another app), the import keeps the old value and says why. When the PC cannot measure it, the import says so; then read Dedicated GPU memory in Task Manager (Performance, GPU) with no model loaded and type that value.</dd>
       <dt>RAM speed</dt><dd>How fast system RAM is (GB/s). Sets the speed of the part that runs from RAM.</dd>
       <dt>CPU cores</dt><dd>Used for the CPU part of a model.</dd>
-      <dt>Detect · Import…</dt><dd><b>Detect in browser</b> fills in the GPU name the browser shows and its VRAM from a table (and sets Number of GPUs to 1 when it was 0). When that card's VRAM is not in the table and VRAM was 0, the VRAM box is selected: type the real number. Built-in graphics (Intel UHD or Iris Xe, AMD Radeon Graphics) share the system RAM, so they set Number of GPUs and VRAM to 0, as Import… does. The browser often cannot see a second graphics card next to built-in graphics: when WebGPU shows a chip by another maker, it says so and changes nothing; otherwise use Import…. When the browser shows no name (it draws in software, it hides the name, or WebGL is off), it says why and changes nothing. When you import or change the hardware while Detect still waits for the browser, your change wins. The browser cannot tell RAM or CPU cores, so those stay as they are. <b>Import…</b> gives a PowerShell line that reads your real hardware: GPU and VRAM (also without nvidia-smi), RAM, CPU cores, the VRAM in use now (for "Kept for Windows") and the free space on the drive with LM Studio's models folder. When PowerShell says "Copied…", the values are on the clipboard: click <b>Paste from clipboard</b> in the Import window (when the browser asks to see the clipboard, click Allow; for a file on disk it can ask each time), or press Ctrl+V in its box and click <b>Use this hardware</b>. When it cannot copy, it shows the text so you can copy it yourself. A wrong paste is said in red under the box.</dd>
+      <dt>Detect · Import…</dt><dd><b>Detect in browser</b> fills in the GPU name the browser shows and its VRAM from a table (and sets Number of GPUs to 1 when it was 0). When that card's VRAM is not in the table and VRAM was 0, the VRAM box is selected: type the real number. Built-in graphics (Intel UHD or Iris Xe, AMD Radeon Graphics) share the system RAM, so they set Number of GPUs and VRAM to 0, as Import… does. The browser often cannot see a second graphics card next to built-in graphics: when WebGPU shows a chip by another maker, it says so and changes nothing; otherwise use Import…. When the browser shows no name (it draws in software, it hides the name, or WebGL is off), it says why and changes nothing. When you import or change the hardware while Detect still waits for the browser, your change wins. The browser cannot tell RAM or CPU cores, so those stay as they are. <b>Import…</b> gives a PowerShell line that reads your real hardware: GPU and VRAM (also without nvidia-smi; with more than one NVIDIA card, the largest), RAM, CPU cores, the VRAM in use now (for "Kept for Windows": total minus free with nvidia-smi, else the Windows GPU counter, so AMD and Intel cards too) and the free space on the drive with LM Studio's models folder. When PowerShell says "Copied…", the values are on the clipboard: click <b>Paste from clipboard</b> in the Import window (when the browser asks to see the clipboard, click Allow; for a file on disk it can ask each time), or press Ctrl+V in its box and click <b>Use this hardware</b>. When it cannot copy, it shows the text so you can copy it yourself. A wrong paste is said in red under the box.</dd>
       <dt>What if I upgrade?</dt><dd>One more GPU of the same kind (only with a GPU), or 128 GB more RAM. Switch one on and the whole list, the tiles and the detail panel are calculated for the upgraded PC; models that fit fully in VRAM only with the upgrade get the label "upgrade".</dd>
       <dt>What is it for?</dt><dd>Show only models for general use, coding, reasoning, chat, images + text or embedding.</dd>
       <dt>Context length</dt><dd>How much text the model keeps in mind. Longer context = bigger KV cache = more memory.</dd>
@@ -1723,7 +1724,9 @@ const LMS_URL = "http://127.0.0.1:1234";
 // LM Studio's default models folder: in a PowerShell command, and as a hint for people.
 const LMS_FOLDER = "$env:USERPROFILE\\.lmstudio\\models";
 const LMS_FOLDER_HINT = "C:\\Users\\<you>\\.lmstudio\\models";
-const DEFAULT_HW = { gpuName: "NVIDIA GeForce RTX 3090", vram: 24, gpus: 1, ram: 128, reserve: 1, ramBw: 90, cores: 64, cpuName: "AMD Ryzen Threadripper 3990X 64-Core Processor", freeDisk: null, freeDrive: "D:" };
+// reserveSrc: where "Kept for Windows" comes from: "default" (the 1 GB estimate), "measured" (by Import…, on
+// reserveDate, a local YYYY-MM-DD) or "typed" (by you).
+const DEFAULT_HW = { gpuName: "NVIDIA GeForce RTX 3090", vram: 24, gpus: 1, ram: 128, reserve: 1, reserveSrc: "default", reserveDate: null, ramBw: 90, cores: 64, cpuName: "AMD Ryzen Threadripper 3990X 64-Core Processor", freeDisk: null, freeDrive: "D:" };
 
 /* ===================== State ===================== */
 const state = {
@@ -2035,7 +2038,10 @@ function renderUsable() {
     : hit ? `GPU memory speed: ~${hit[2]} GB/s (known card) · llmfit's table` : "GPU memory speed: from llmfit's table";
   $("usableText").innerHTML = h.gpus === 0 ? "No GPU: models run on the CPU and RAM." :
     `Usable for models: <b>${h.vram * h.gpus} GB − ${h.reserve} GB = ${gb(usableVram(false))}</b> VRAM` +
+    (h.reserveSrc === "default" ? `<br>"Kept for Windows" (${h.reserve} GB) is an estimate. Measure it with Import… under Edit hardware.` : "") +
     (state.upg.gpu || state.upg.ram ? `<br>With upgrade: <b>${gb(usableVram(true))}</b> VRAM · <b>${hwInput(true).ram_gb} GB</b> RAM` : "");
+  $("reserve").closest("label").title = "VRAM that Windows and your screens use. Not available for models." +
+    (h.reserveSrc === "measured" && h.reserveDate ? ` Measured by Import… on ${h.reserveDate}.` : h.reserveSrc === "default" ? " The start value of 1 GB is an estimate; Import… measures it." : "");
   $("hwSummary").textContent = `${h.ram} GB RAM · ${h.cores} CPU cores` + (h.gpus > 1 ? ` · ${h.gpus} GPUs` : h.gpus === 0 ? " · no GPU" : "");
   // "+1 same GPU" needs a GPU to copy: with Number of GPUs 0 it is off and cannot be switched on.
   const gpuBtn = document.querySelector('[data-upg="gpu"]');
@@ -5545,6 +5551,10 @@ function cleanHw(h) {
   if (num(h.gpus)) o.gpus = clamp(Math.round(h.gpus), 0, 4);
   if (num(h.ram)) o.ram = clamp(h.ram, 4, 1048576);
   if (num(h.reserve)) o.reserve = clamp(h.reserve, 0, 8);
+  // A profile saved before the source was kept: 1 GB is the old start value, anything else was chosen.
+  // "default" only for the start value itself.
+  o.reserveSrc = ["measured", "typed"].includes(h.reserveSrc) ? h.reserveSrc : o.reserve === 1 ? "default" : "typed";
+  o.reserveDate = o.reserveSrc === "measured" && typeof h.reserveDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(h.reserveDate) ? h.reserveDate : null;
   if (num(h.ramBw)) o.ramBw = clamp(h.ramBw, 5, 1000);
   if (num(h.cores)) o.cores = clamp(Math.round(h.cores), 1, 65536);
   o.freeDisk = num(h.freeDisk) && h.freeDisk >= 0 ? h.freeDisk : null;
@@ -5563,7 +5573,7 @@ function applyHardware(src, writeBack = true) {
   // The engine reads CPU cores and GPUs as whole numbers: 6.5 would make every calculation fail.
   h.vram = Math.max(0, Number($("vram").value) || 0); h.gpus = Math.max(0, Math.round(Number($("gpus").value) || 0)); h.ram = Math.max(4, Number($("ram").value) || 4);
   h.reserve = clamp(Number($("reserve").value) || 0, 0, 8); h.ramBw = clamp(Number($("ramBw").value) || 50, 5, 1000); h.cores = Math.max(1, Math.round(Number($("cores").value) || 1));
-  // The fields show the values that are used (an import can give "Kept for Windows" 10.25; the limit is 8).
+  // The fields show the values that are used (a typed "Kept for Windows" of 10.25 becomes 8, the limit).
   if (writeBack) { $("vram").value = h.vram; $("ram").value = h.ram; $("reserve").value = h.reserve; $("ramBw").value = h.ramBw; $("cores").value = h.cores; }
   if (src) { const t = $("hwSource"); t.textContent = src; t.className = "tag" + (src === "from browser" ? " browser" : src === "imported" ? " imported" : ""); }
   saveHw(); renderUsable(); recomputeSoon();
@@ -5666,9 +5676,13 @@ async function detectInBrowser() {
 }
 // The PowerShell line of "Import…". Without nvidia-smi the VRAM comes from the display driver's registry key
 // (HardwareInformation.qwMemorySize, 64-bit; WMI's AdapterRAM stops at 4 GB); a GPU under 2 GB (integrated)
-// counts as none. The free space is that of the drive with LM Studio's models folder (its settings.json, else
+// counts as none. With more than one NVIDIA card, the largest one counts (the page treats the cards as equal).
+// The VRAM in use (for "Kept for Windows") is total minus free of every card: nvidia-smi's "used" leaves out
+// the driver's own reserved part (250 MB on an RTX 3090), which models cannot use either. Without nvidia-smi it is
+// the Windows GPU counter (Dedicated GPU memory in Task Manager, also for AMD and Intel), the adapter that uses the
+// most. When neither gives a number, vram_measured is false and no number is sent. The free space is that of the drive with LM Studio's models folder (its settings.json, else
 // the default folder), in GB of 1,000,000,000 bytes like the download sizes.
-const PS_LINE = `$n = @($(if (Get-Command nvidia-smi -ErrorAction SilentlyContinue) { nvidia-smi --query-gpu=name,memory.total,memory.used --format=csv,noheader,nounits 2>$null }) | Where-Object { $_ -match ',' }); $r = @(if (-not $n.Count) { Get-ItemProperty 'HKLM:\\SYSTEM\\ControlSet001\\Control\\Class\\{4d36e968-e325-11ce-bfc1-08002be10318}\\0*' -ErrorAction SilentlyContinue | Where-Object { [double]$_.'HardwareInformation.qwMemorySize' -ge 2GB } | Sort-Object { [double]$_.'HardwareInformation.qwMemorySize' } -Descending }); $c = Get-CimInstance Win32_Processor | Select-Object -First 1; $mf = $null; try { $mf = (Get-Content (Join-Path $env:USERPROFILE '.lmstudio\\settings.json') -Raw -ErrorAction Stop | ConvertFrom-Json).downloadsFolder } catch {}; if (-not $mf) { $mf = Join-Path $env:USERPROFILE '.lmstudio\\models' }; $drv = $env:SystemDrive -replace ':',''; if ($mf -match '^([A-Za-z]):') { $drv = $Matches[1] }; $ps = Get-PSDrive $drv -ErrorAction SilentlyContinue; $j = @{ ram_gb = [math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB); gpu_name = if ($n.Count) { ($n[0] -split ',')[0].Trim() } elseif ($r.Count) { $r[0].DriverDesc } else { 'CPU only' }; vram_gb = if ($n.Count) { [math]::Round([double]($n[0] -split ',')[1] / 1024) } elseif ($r.Count) { [math]::Round([double]$r[0].'HardwareInformation.qwMemorySize' / 1GB) } else { 0 }; vram_used_gb = if ($n.Count) { [math]::Round([double]($n[0] -split ',')[2] / 1024, 1) } else { 1 }; gpu_count = if ($n.Count) { $n.Count } elseif ($r.Count) { 1 } else { 0 }; cpu_name = $c.Name.Trim(); cpu_cores = $c.NumberOfCores; models_folder = $mf; free_drive = ($drv + ':'); free_gb = if ($ps) { [math]::Round($ps.Free / 1e9) } else { $null } } | ConvertTo-Json -Compress; try { Set-Clipboard -Value $j -ErrorAction Stop; if ((Get-Clipboard -Raw).Trim() -ne $j) { throw 'not copied' }; Write-Host 'Copied. Go back to TensorTailor and click Paste from clipboard.' } catch { Write-Host 'Could not copy to the clipboard. Select the line below, press Ctrl+C, and paste it in the box in TensorTailor:'; $j }`;
+const PS_LINE = `$n = @($(if (Get-Command nvidia-smi -ErrorAction SilentlyContinue) { nvidia-smi --query-gpu=name,memory.total,memory.free --format=csv,noheader,nounits 2>$null }) | Where-Object { $_ -match '^[^,]+,\\s*\\d+(\\.\\d+)?,\\s*\\d+(\\.\\d+)?\\s*$' } | ForEach-Object { $p = $_ -split ','; [pscustomobject]@{ name = $p[0].Trim(); tot = [double]$p[1]; used = [double]$p[1] - [double]$p[2] } } | Sort-Object tot -Descending); $r = @(if (-not $n.Count) { Get-ItemProperty 'HKLM:\\SYSTEM\\ControlSet001\\Control\\Class\\{4d36e968-e325-11ce-bfc1-08002be10318}\\0*' -ErrorAction SilentlyContinue | Where-Object { [double]$_.'HardwareInformation.qwMemorySize' -ge 2GB } | Sort-Object { [double]$_.'HardwareInformation.qwMemorySize' } -Descending }); $w = $null; if ($r.Count) { try { $w = (@(Get-CimInstance Win32_PerfFormattedData_GPUPerformanceCounters_GPUAdapterMemory -ErrorAction Stop) | Measure-Object DedicatedUsage -Maximum).Maximum } catch {} }; $c = Get-CimInstance Win32_Processor | Select-Object -First 1; $mf = $null; try { $mf = (Get-Content (Join-Path $env:USERPROFILE '.lmstudio\\settings.json') -Raw -ErrorAction Stop | ConvertFrom-Json).downloadsFolder } catch {}; if (-not $mf) { $mf = Join-Path $env:USERPROFILE '.lmstudio\\models' }; $drv = $env:SystemDrive -replace ':',''; if ($mf -match '^([A-Za-z]):') { $drv = $Matches[1] }; $ps = Get-PSDrive $drv -ErrorAction SilentlyContinue; $j = @{ ram_gb = [math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB); gpu_name = if ($n.Count) { $n[0].name } elseif ($r.Count) { $r[0].DriverDesc } else { 'CPU only' }; vram_gb = if ($n.Count) { [math]::Round($n[0].tot / 1024) } elseif ($r.Count) { [math]::Round([double]$r[0].'HardwareInformation.qwMemorySize' / 1GB) } else { 0 }; vram_used_gb = if ($n.Count) { [math]::Round(($n | Measure-Object used -Sum).Sum / 1024, 2) } elseif ($w -gt 0) { [math]::Round($w / 1GB, 2) } else { $null }; vram_measured = [bool]($n.Count -or $w -gt 0); gpu_count = if ($n.Count) { $n.Count } elseif ($r.Count) { 1 } else { 0 }; cpu_name = $c.Name.Trim(); cpu_cores = $c.NumberOfCores; models_folder = $mf; free_drive = ($drv + ':'); free_gb = if ($ps) { [math]::Round($ps.Free / 1e9) } else { $null } } | ConvertTo-Json -Compress; try { Set-Clipboard -Value $j -ErrorAction Stop; if ((Get-Clipboard -Raw).Trim() -ne $j) { throw 'not copied' }; Write-Host 'Copied. Go back to TensorTailor and click Paste from clipboard.' } catch { Write-Host 'Could not copy to the clipboard. Select the line below, press Ctrl+C, and paste it in the box in TensorTailor:'; $j }`;
 // A wrong paste is said inside the Import window (a toast would sit behind the window's blurred backdrop).
 function importFail(msg) { const e = $("importErr"); e.textContent = msg; e.hidden = false; }
 // "Paste from clipboard": reads the copied hardware text and uses it at once (one click instead of a click in the
@@ -5691,7 +5705,35 @@ async function pasteHardware() {
     return;
   }
   box.value = t;
-  importHardware();
+  return importHardware();
+}
+// Today as a local YYYY-MM-DD (toISOString gives the UTC date: yesterday's date just after midnight here).
+function localDay() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
+// Above this, the VRAM in use is more than Windows and its screens take: a model (of LM Studio or another app) is
+// probably loaded, so the number is not used for "Kept for Windows". Measured on an RTX 3090 with 3 screens and no
+// model loaded: 3.0-4.2 GB.
+const RESERVE_MAX_MEASURED = 6;
+// "Kept for Windows" after an import: the VRAM in use now, rounded UP to 0.25 GB (at least 0.5), unless it was not
+// measured, more than 6 GB is in use, or LM Studio has a model loaded (its weights would count as Windows' share).
+// The check of LM Studio takes up to 2.5 s; a change of the hardware in that time (you type, a new import) wins.
+let reserveSeq = 0;
+async function importReserve(used, measured) {
+  // A newer import wins, also one with the same values (hwSnap would not see it).
+  const my = ++reserveSeq;
+  const h = state.hw, keep = `'Kept for Windows' stays at ${h.reserve} GB`;
+  if (h.gpus === 0) { toast("Hardware imported."); return; }
+  if (!measured) { toast(`Hardware imported. The VRAM in use could not be measured on this PC, so ${keep}. To set it yourself: with no model loaded, open Task Manager > Performance > GPU and read Dedicated GPU memory.`); return; }
+  if (used > RESERVE_MAX_MEASURED) { toast(`Hardware imported. ${used} GB of VRAM is in use, more than 6 GB, so a model is probably loaded and ${keep}. Unload the model and import again to measure it.`); return; }
+  const snap = hwSnap();
+  toast("Hardware imported. Checking whether LM Studio has a model loaded…");
+  await checkLms();
+  if (my !== reserveSeq || hwSnap() !== snap) return;
+  const loaded = state.lms.online ? state.lms.models.filter((m) => m.loaded) : [];
+  if (loaded.length) { toast(`Hardware imported. LM Studio has ${loaded.map((m) => m.name).join(", ")} loaded, so the VRAM in use (${used} GB) is not only Windows' share and ${keep}. Unload the model and import again to measure it.`); return; }
+  state.hw.reserveSrc = "measured"; state.hw.reserveDate = localDay();
+  $("reserve").value = Math.max(0.5, Math.ceil(used * 4 - 1e-9) / 4);
+  applyHardware("imported");
+  toast(`Hardware imported. 'Kept for Windows' is now ${state.hw.reserve} GB: the VRAM in use right now (${used} GB), rounded up.`);
 }
 function importHardware() {
   pasteSeq++;
@@ -5704,14 +5746,16 @@ function importHardware() {
   if (d.vram_gb != null) $("vram").value = Number(d.vram_gb);
   if (d.gpu_count != null) $("gpus").value = String(clamp(Number(d.gpu_count), 0, 4));
   if (d.ram_gb != null) $("ram").value = Number(d.ram_gb);
-  if (d.vram_used_gb != null) $("reserve").value = Math.max(0.5, Math.round(Number(d.vram_used_gb) * 4) / 4);
+  // Text of an older PowerShell line has no vram_measured: its number counts as measured.
+  const used = Number(d.vram_used_gb), measured = d.vram_measured !== false && d.vram_used_gb != null && d.vram_used_gb !== "" && isFinite(used) && used >= 0;
   if (d.cpu_cores != null) $("cores").value = Number(d.cpu_cores);
   if (d.cpu_name) { state.hw.cpuName = String(d.cpu_name); $("cpuName").textContent = state.hw.cpuName; }
   // Free space of the drive with LM Studio's models folder; an import without it clears the old number.
   const free = Number(d.free_gb ?? d.free_d_gb);
   state.hw.freeDisk = (d.free_gb ?? d.free_d_gb) != null && isFinite(free) ? free : null;
   state.hw.freeDrive = d.free_drive ? String(d.free_drive) : d.free_d_gb != null ? "D:" : state.hw.freeDrive;
-  $("dlgImport").close(); applyHardware("imported"); toast("Hardware imported. 'Kept for Windows' now uses the VRAM that is in use right now.");
+  $("dlgImport").close(); applyHardware("imported");
+  return importReserve(Math.round(used * 100) / 100, measured);
 }
 
 /* ===================== Token, theme, CSV, about ===================== */
@@ -6029,9 +6073,11 @@ function wire() {
   document.querySelectorAll("[data-cap]").forEach((b) => b.addEventListener("click", () => { const c = b.dataset.cap; if (state.f.caps.has(c)) state.f.caps.delete(c); else state.f.caps.add(c); b.setAttribute("aria-pressed", String(state.f.caps.has(c))); renderList(); }));
   $("btnResetFilters").addEventListener("click", () => { resetFilters(); renderList(); });
   ["vram", "ram", "reserve", "ramBw", "cores"].forEach((id) => {
+    // A value typed into "Kept for Windows" is yours: no longer the estimate or a measurement.
+    const typed = () => { if (id === "reserve") { state.hw.reserveSrc = "typed"; state.hw.reserveDate = null; } };
     // While typing: use the value only when it is a number (an empty field or "1." is not used yet).
-    $(id).addEventListener("input", () => { const v = $(id).value.trim(); if (v !== "" && isFinite(Number(v)) && !v.endsWith(".")) applyHardware("changed by you", false); });
-    $(id).addEventListener("change", () => applyHardware("changed by you"));
+    $(id).addEventListener("input", () => { const v = $(id).value.trim(); if (v !== "" && isFinite(Number(v)) && !v.endsWith(".")) { typed(); applyHardware("changed by you", false); } });
+    $(id).addEventListener("change", () => { typed(); applyHardware("changed by you"); });
   });
   $("gpus").addEventListener("change", () => applyHardware("changed by you"));
   let rafPending = false;
