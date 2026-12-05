@@ -50,13 +50,17 @@ a day with a release names it. The commits are in backticks at the end of each l
 
 ### Fixed
 
+- For a mixture of experts that runs with MoE offload, the memory in Compare, the CSV export (memory_gb), Sort by
+  Smallest and Battle's memory round counted only the part in VRAM, not the experts in system RAM. A model with 1 GB
+  in VRAM and 13 GB of experts in RAM looked like the smallest model and won the memory round. They now count VRAM
+  plus RAM, as the Overview tab already did. Help says so. Test `tools/test-moe-total.json`.
 - The "Force MoE weights onto CPU" advice was often missing, because the page did not know the number of layers of
   a model from llmfit's list: the engine left that field out. The engine now passes it on (most models have it, most
   mixtures of experts too), so the advice also comes before the Run tab has read a GGUF header. The order of the
   sources is now: your own file, a GGUF header that the Files or Run tab read (it counts the file's own layers, such
   as an extra MTP layer), llmfit's list, and last the model's config.json on Hugging Face, which the page already
   reads for its MTP check when you open the model. A value that is not a whole number of layers is skipped. Help
-  says so. Test `tools/test-moe-layers.json`.
+  says so. Test `tools/test-moe-layers.json` (`a91f74f`).
 - The labels of a selected model in the list (NEW, measured, gated, licence, MoE, live, vLLM) stay readable: the
   purple tint of the selected row made them weaker, down to 3.9:1 in the light theme and 4.0:1 in the dark theme. A
   label on a selected row now keeps a solid background under its own colour, at least 5.0:1. Test

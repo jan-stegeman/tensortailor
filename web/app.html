@@ -1406,9 +1406,9 @@ details.by-hand .hint { margin-top: 6px; }
       <dt>The four tiles</dt><dd>The segments at the left of the toolbar count each verdict. Click one to show or hide those models; a hidden one is grey and says "hidden" (in a narrow list it is only grey; the filter chips then show "Hidden: ..."). <b>Won't fit</b> is hidden at the start (and again after <b>Defaults</b>). With an upgrade on, a small purple "+N" next to the number says how many of them fit only thanks to the upgrade.</dd>
       <dt>Count line</dt><dd>At the right of the filter chips: how many models are shown, how many the tiles hide, how many llmfit analysed, and how long that took.</dd>
       <dt>Filter chips</dt><dd>Every active filter is a chip: click its × to remove it. <b>Clear all</b> shows every analysed model; <b>Defaults</b> gives the start values.</dd>
-      <dt>Export CSV</dt><dd>The arrow-up button right of Sort, between the sparkle (Top picks) and the (i): saves the shown list as a CSV file (for a spreadsheet).</dd>
+      <dt>Export CSV</dt><dd>The arrow-up button right of Sort, between the sparkle (Top picks) and the (i): saves the shown list as a CSV file (for a spreadsheet). Its memory_gb is all the memory the model needs; for MoE offload that is the VRAM part plus the experts in system RAM.</dd>
       <dt>Legend</dt><dd>The (i) button next to Sort: opens this help at "The memory bar".</dd>
-      <dt>Sort</dt><dd>The list next to the arrows icon: best match, fastest, smallest, largest, longest usable context, newest, most downloaded, or name.</dd>
+      <dt>Sort</dt><dd>The list next to the arrows icon: best match, fastest, smallest, largest, longest usable context, newest, most downloaded, or name. Smallest counts all the memory a model needs, including the experts in system RAM for MoE offload (as Compare does).</dd>
     </dl>
 
     <h3 id="help-columns">The columns</h3>
@@ -1586,7 +1586,7 @@ details.by-hand .hint { margin-top: 6px; }
       <dt>My models: Updates</dt><dd>After TensorTailor has read your models folder, it asks Hugging Face about each model file and its vision projector (the folder name is the repo; once a day, or <b>Check again</b>; a check that got no answer is tried again after 10 minutes). The card says "All up to date" only when every file was checked and is the same; else "No update found". <span class="tag warnish">update available</span>: the file on Hugging Face now has another size or SHA-256; <b>What changed ↗</b> opens its history. <span class="tag">maybe changed</span>: same size, but changed there after your file's date. "✓ up to date (size and date)": same size, not changed since. <b>Check SHA-256</b> reads your whole file from disk (about a minute per 10 GB) and compares it exactly; then it says "(SHA-256, checked here)". Files you got with Downloads were already checked at the end of the download: "(SHA-256, checked at download)", no button needed. The update check never replaces or deletes a file.</dd>
       <dt>My models: Measure</dt><dd>Next to a model that is loaded in LM Studio. LM Studio writes about 256 tokens (10–30 seconds) and TensorTailor keeps the real speed next to the estimate: "measured 27 · est. 30–40 for your Q4_K_M", also in the detail panel's Speed. Point at it for the details (date, context, first token, the estimate then). The estimate is llmfit's, scaled to your own file when llmfit counts another quant. Measure never loads or unloads a model: before each request it asks LM Studio again whether the model is still loaded, and stops if not. With GPU measurements of models in llmfit's list (MTP off: speculative decoding is faster than any estimate), other models show "your PC: ~A–B" in the detail panel: llmfit's range times your measured share (the median).</dd>
       <dt>My models: Similar models and disk space</dt><dd>Below the list: your models that come from the same base model (fine-tunes, uncensored versions, other quants), with their size on disk, verdict, best setting and folder (click to copy). Hugging Face says per repo which model it was made from; TensorTailor follows that up to the first model (remembered 30 days, <b>Check again</b> asks anew). It starts at the repo of the model's folder, else at the matched model (also a "from LM Studio" row named after its repo). Without an answer, the same design in the file header groups them. "Keeping only one of them would free up to …" = the group minus its smallest model. The label <span class="tag">3 similar</span> in the My models table marks them. TensorTailor never deletes anything: remove a model in LM Studio or in File Explorer.</dd>
-      <dt>Battle</dt><dd>2 to 4 models (checkbox in the list, or <b>Add to battle</b> in Top picks) compete on this PC in four rounds: quality, speed, memory and context. One winner is named; with the same rounded points it says "a tie" and names the winner on the decimals. These battle points are not llmfit's Score (list, Compare), so the order can differ. A model that does not fit on this PC is <b>Knocked out</b>: its card says so, and its model name is grey.</dd>
+      <dt>Battle</dt><dd>2 to 4 models (checkbox in the list, or <b>Add to battle</b> in Top picks) compete on this PC in four rounds: quality, speed, memory and context. The memory round compares all the memory a model needs with your usable VRAM (or RAM when there is no GPU), including the experts in system RAM for MoE offload. One winner is named; with the same rounded points it says "a tie" and names the winner on the decimals. These battle points are not llmfit's Score (list, Compare), so the order can differ. A model that does not fit on this PC is <b>Knocked out</b>: its card says so, and its model name is grey.</dd>
       <dt>Selected · Compare</dt><dd>Tick the box of a model (or press <kbd>C</kbd>), at most 4. A strip <b>Selected:</b> appears at the bottom with their names (a long name ends in "…"; point at it for the full name; × removes one). <b>Compare</b> opens the window "Compare models" with them side by side (2 or more); <b>Battle</b> opens the Battle view; <b>Clear</b> removes all ticks.</dd>
       <dt>Downloads</dt><dd>Files you download (tab Files → <b>Download</b>). Choose LM Studio's models folder once; each file goes to the publisher's and repo's folder, so LM Studio sees it at once. Files come in parts, so <b>Resume</b> goes on after a crash. The SHA-256 of the parts is checked before they are joined, so a damaged download never appears in LM Studio's folder; at the end the joined file is read back from disk and checked again (<b>Check again</b> reads it once more), and only then are the parts removed. If the joined file differs, TensorTailor removes it and joins once more from the checked parts; if it differs again (a memory or disk problem on this PC), it is removed and the parts stay. <b>SHA-256 differs</b> (red bar) for a file that was already in the folder: <b>Download again</b> asks you, deletes it and downloads it anew. <b>Remove</b> during a download stops it and removes its parts. <b>Download again</b> first asks Hugging Face for the file's newest size and SHA-256 (a new version there is not called "damaged"). A download remembers the folder it went into: after <b>Change folder</b>, Resume, Check again and Download again ask you to choose that folder again. A different file with the same name is never overwritten. A vision model's projector (mmproj) is taken along, and all parts of a split model ("part 1 of 3") are downloaded together. <b>Remove from list</b> never deletes a finished model file. When a file cannot be deleted because it is in use (LM Studio has the model loaded), the message says so: eject the model in LM Studio, then try again. Two TensorTailor tabs never work on the same file: the second tab leaves it waiting and says so (press <b>Resume</b> there when the first tab is done); <b>Remove</b>, <b>Check again</b> and <b>Download again</b> also leave a file alone that another tab works on. Before it starts, a tab reads the download list again, so a file another tab finished or removed is shown as such. <b>Remove</b> waits while Check again or Download again is busy with the same file.</dd>
       <dt>Favourites ★</dt><dd>Click the star next to a model (or press <kbd>W</kbd>) to make it a favourite. <b>Only my favourites</b> (filters) shows just those. My models shows the same stars for your LM Studio models that are matched to llmfit's list; click a star there to add or remove it too.</dd>
@@ -2067,7 +2067,7 @@ function memBar(b) {
 // Hover texts for the list (the Help window has the long version).
 function memTip(b) {
   const total = b.mode === "MoE offload"
-    ? `Needed: ${gb(b.inGpu + b.inRam)} in total (${gb(b.inGpu)} in VRAM: active experts, KV cache and engine; ${gb(b.inRam)} of experts in RAM).`
+    ? `Needed: ${gb(memTotal(b))} in total (${gb(b.inGpu)} in VRAM: active experts, KV cache and engine; ${gb(b.inRam)} of experts in RAM).`
     : `Needed: ${gb(b.need)} (model file + KV cache for the context + engine).`;
   if (b.vram === 0) return `No GPU: everything runs from system RAM.\n${total}\nThe bar is fully striped: all of it is in RAM.`;
   if (b.mode === "CPU") return `llmfit runs this kind of model on the CPU only (for example a BitNet model), so it uses system RAM, not VRAM.\n${total}\nThe bar is fully striped: all of it is in RAM.`;
@@ -2090,6 +2090,9 @@ const VERDICT_TIP = {
 };
 // The memory label as plain text (tooltips, the Run tab) and as list HTML, whose words in .wide drop out when
 // the list is narrow, so the numbers stay readable instead of "16.3 GB of 2…".
+// All the memory a model needs: for MoE offload llmfit's memory_required_gb is only the VRAM part (bestView), and
+// the experts in system RAM come on top of it. Sort, Compare, CSV, Battle and Overview count this total.
+function memTotal(b) { return b.mode === "MoE offload" ? b.inGpu + b.inRam : b.need; }
 function memLabel(b) {
   if (b.vram === 0 || b.mode === "CPU") return `${gb(b.need)} in RAM`;
   if (b.inRam > 0.05) return `${gb(b.inGpu)} VRAM + ${gb(b.inRam)} RAM`;
@@ -2288,7 +2291,7 @@ function sortResults(list) {
   const order = { well: 0, tight: 0, slower: 0, nofit: 1 };
   const by = {
     score: (a, b) => b.best.score - a.best.score || b.m.downloads - a.m.downloads,
-    tps: (a, b) => b.best.tps - a.best.tps, mem: (a, b) => a.best.need - b.best.need,
+    tps: (a, b) => b.best.tps - a.best.tps, mem: (a, b) => memTotal(a.best) - memTotal(b.best),
     params: (a, b) => b.m.params - a.m.params, ctx: (a, b) => b.ctxFit - a.ctxFit,
     added: (a, b) => String(b.m.added).localeCompare(String(a.m.added)), pop: (a, b) => b.m.downloads - a.m.downloads,
     name: (a, b) => a.m.name.localeCompare(b.m.name)
@@ -2567,7 +2570,7 @@ function poolBar(b, d) {
 }
 function mathLine(b) {
   // Does not fit: checked first, so a GPU-mode row never shows a negative "free". MoE: the whole model counts.
-  if (b.level === "tight") return `${gb(b.mode === "MoE offload" ? b.inGpu + b.inRam : b.need)} needed > ${gb(b.pool)} available: does not fit`;
+  if (b.level === "tight") return `${gb(memTotal(b))} needed > ${gb(b.pool)} available: does not fit`;
   if (b.mode === "GPU") return `${gb(b.vram)} usable VRAM − ${gb(b.need)} needed = ${gb(b.vram - b.need)} free`;
   if (b.mode === "CPU") return `${gb(b.need)} needed from ${gb(b.pool)} RAM (no GPU)`;
   if (b.mode === "MoE offload") return `${gb(b.inGpu)} in VRAM (of ${gb(b.vram)}) + ${gb(b.inRam)} experts in RAM (slower)`;
@@ -2627,7 +2630,7 @@ function tabOverview(r, d) {
     ${nameLine(r.m)}
     <div class="stats">
       <div class="stat" title="Speed in tokens per second"><div class="k">Speed${b.hi >= 1000 ? " (tok/s)" : ""}</div><div class="v${b.hi >= 1000 ? " wide-num" : ""}">${speedRange(b)}${b.tps > 0 && b.hi < 1000 ? " <small>tok/s</small>" : ""}</div>${measLine(r)}</div>
-      <div class="stat" title="${bk.mode === "MoE offload" ? `Total: ${gb(bk.inGpu)} in VRAM + ${gb(bk.inRam)} of experts in system RAM` : "Model file + KV cache + engine"}"><div class="k">Memory</div><div class="v">${(bk.mode === "MoE offload" ? bk.inGpu + bk.inRam : bk.need).toFixed(1)} <small>GB</small></div></div>
+      <div class="stat" title="${bk.mode === "MoE offload" ? `Total: ${gb(bk.inGpu)} in VRAM + ${gb(bk.inRam)} of experts in system RAM` : "Model file + KV cache + engine"}"><div class="k">Memory</div><div class="v">${memTotal(bk).toFixed(1)} <small>GB</small></div></div>
       <div class="stat"><div class="k">Best file</div><div class="v${String(b.q).length > 7 ? " long" : ""}" style="font-size:14px" title="${esc(b.q)}">${esc(b.q).replace(/-/g, "-<wbr>")}</div></div>
       <div class="stat" title="Context that still fits in this memory pool (llmfit: usable context)"><div class="k">Context</div><div class="v">${r.ctxFit > 0 && r.ctxFit < 1024 ? `${r.ctxFit} <small>tok</small>` : fmtCtx(r.ctxFit)}</div></div>
     </div>
@@ -4902,7 +4905,7 @@ function viewMine() {
 function battlePoints(r) {
   const b = r.best; if (b.plain === "nofit") return null;
   const t = b.lo, sp = t >= 20 ? 1 : t >= READING_PACE ? 0.6 + 0.4 * (t - READING_PACE) / (20 - READING_PACE) : 0.6 * t / READING_PACE;
-  const memUse = b.need / Math.max(b.vram || b.pool, 0.01), mem = memUse <= 0.5 ? 1 : clamp((1.15 - memUse) / 0.65, 0, 1);
+  const memUse = memTotal(b) / Math.max(b.vram || b.pool, 0.01), mem = memUse <= 0.5 ? 1 : clamp((1.15 - memUse) / 0.65, 0, 1);
   const p = { quality: 45 * b.parts.quality / 100, speed: 30 * sp, memory: 15 * mem, context: 10 * clamp(r.ctxFit / 32768, 0, 1) };
   p.total = p.quality + p.speed + p.memory + p.context; return p;
 }
@@ -5535,7 +5538,7 @@ function openCompare() {
   const rs = state.compare.map((id) => state.results.find((r) => r.m.id === id)).filter(Boolean);
   if (rs.length < 2) { toast("Pick at least 2 models."); return; }
   const rows = [["Verdict", (r) => verdict(r.best.plain), null], ["Runs on", (r) => r.best.mode, null], ["Best file", (r) => `<span class="quant">${esc(r.best.q)}</span>`, null],
-    ["Memory", (r) => gb(r.best.need), (r) => -r.best.need], ["Speed", (r) => speedRange(r.best) + (r.best.tps > 0 ? " tok/s" : ""), (r) => r.best.tps], ["Usable context", (r) => fmtCtxUnit(r.ctxFit), (r) => r.ctxFit],
+    ["Memory", (r) => gb(memTotal(r.best)), (r) => -memTotal(r.best)], ["Speed", (r) => speedRange(r.best) + (r.best.tps > 0 ? " tok/s" : ""), (r) => r.best.tps], ["Usable context", (r) => fmtCtxUnit(r.ctxFit), (r) => r.ctxFit],
     ["Score", (r) => r.best.score.toFixed(0), (r) => r.best.score], ["Quality", (r) => r.best.parts.quality.toFixed(0), (r) => r.best.parts.quality], ["Parameters", (r) => fmtParams(r.m.params), null], ["Licence", (r) => esc(r.m.license), null]];
   $("cmpBody").innerHTML = `<table class="cmp-table"><tr><th></th>${rs.map((r) => `<td><b>${esc(r.m.name)}</b></td>`).join("")}</tr>${rows.map(([label, cell, rank]) => { const bv = rank ? Math.max(...rs.map(rank)) : null; return `<tr><th>${label}</th>${rs.map((r) => `<td class="${rank && rank(r) === bv ? "best" : ""}">${cell(r)}</td>`).join("")}</tr>`; }).join("")}</table><p class="hint" style="margin:10px 0 0">Green = the best value in that row. Score is llmfit's match for this PC (as in the list); Battle uses its own points, so its winner can differ.</p>`;
   $("dlgCompare").showModal();
@@ -5772,7 +5775,7 @@ function toggleTheme() { const next = currentTheme() === "dark" ? "light" : "dar
 function exportCsv() {
   const head = ["model", "provider", "params_b", "best_quant", "verdict", "runs_on", "memory_gb", "tok_s_low", "tok_s_high", "usable_context", "score", "license", "runtime"];
   const q = (v) => `"${String(v).replace(/"/g, '""')}"`;
-  const lines = state.visible.map((r) => [r.m.id, r.m.provider, r.m.params.toFixed(2), r.best.q, PLAIN[r.best.plain].label, r.best.mode, r.best.need.toFixed(1), fmtT(r.best.lo), fmtT(r.best.hi), r.ctxFit, r.best.score.toFixed(0), r.m.license, rtName(r.m.runtime)].map(q).join(","));
+  const lines = state.visible.map((r) => [r.m.id, r.m.provider, r.m.params.toFixed(2), r.best.q, PLAIN[r.best.plain].label, r.best.mode, memTotal(r.best).toFixed(1), fmtT(r.best.lo), fmtT(r.best.hi), r.ctxFit, r.best.score.toFixed(0), r.m.license, rtName(r.m.runtime)].map(q).join(","));
   saveFile("tensortailor-models.csv", new Blob([head.join(",") + "\r\n" + lines.join("\r\n")], { type: "text/csv" }));
   toast(`Saved ${lines.length.toLocaleString("en")} models to tensortailor-models.csv in your Downloads folder.`);
 }
