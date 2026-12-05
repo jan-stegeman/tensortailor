@@ -50,13 +50,19 @@ a day with a release names it. The commits are in backticks at the end of each l
 
 ### Fixed
 
+- My models counted only part 1 of a model file that is split in parts (`-00001-of-00002.gguf`). So the speed of
+  your file came out too high, up to twice for a file in 2 parts and more for more parts (llmfit's range is scaled
+  to the size of your file), and the vision
+  projector next to it was never found (LM Studio's size is the model plus the projector). It now counts all the
+  parts for both. The update check still compares each file with its own size. Help says so. Test
+  `tools/test-split-total.json`.
 - The LM Studio card in the Run tab took the number of layers (GPU Offload) and MTP from a GGUF file on Hugging
   Face, even when your own file in LM Studio is a different upload, for example one without MTP layers. Your own
   file now wins once My models has read its header, and the card names it ("Your file in LM Studio has MTP
   layers"). A model whose own file names experts counts as a mixture of experts for the MTP advice, as in My
   models. The Load window kept the settings from when it opened; when more facts arrive before you press Load, it
   now shows the new settings with a note, and keeps the "unload the others" tick, the open JSON part and the
-  keyboard focus. Help says so. Test `tools/test-run-own-file.json`.
+  keyboard focus. Help says so. Test `tools/test-run-own-file.json` (`313ea60`).
 - With KV cache Q8 or Q4 chosen, a model that does not fit no longer shows a smaller "needed" next to its verdict,
   such as "22.0 GB needed > 23.0 GB available: does not fit". Its numbers stay F16 (llmfit's), and the line under
   the maths says what the smaller cache gives, also when it still does not fit. When the numbers stay F16, the

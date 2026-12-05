@@ -1578,7 +1578,7 @@ details.by-hand .hint { margin-top: 6px; }
     <dl>
       <dt>Version (top left)</dt><dd>Under the name TensorTailor: the version of this page, then llmfit's version. A release from GitHub says its release tag, for example <b>v2026.11.17</b> (a second release on one day: v2026.11.17-2); a newer release has a later date. Compare it with the newest one on the repo's <b>Releases</b> page. Any other build, such as one made on a PC or by the check on every push, says <b>dev build</b> and its commit. <b>About and licences</b> (Tools menu) shows the version, the build date and the commit.</dd>
       <dt>Models · My models · Battle · Downloads</dt><dd>Click to switch, or press <kbd>1</kbd> to <kbd>4</kbd>. The small numbers on the buttons: models in your LM Studio (My models), models picked for Battle, and downloads not finished yet (Downloads). <kbd>Esc</kbd> brings you back to Models; in a text box it first leaves the box, and an open menu or window closes first.</dd>
-      <dt>My models</dt><dd>The models in your LM Studio (its server must be on: Developer tab → server on; if it still shows nothing, switch on <b>Enable CORS</b> in the server settings), with their size on disk, whether they are loaded, the verdict and speed here. The speed is for <b>your</b> file: llmfit counts its own best file (often another quant), so its range is scaled to the size of your file (point at the speed for both). On a narrow screen the Arch column is left out (MTP still shows under State). <b>Show</b> opens the model in Models. "bundled with LM Studio" marks the embedding model that comes with LM Studio itself (it is not in your models folder; LM Studio uses it to search documents you add to a chat).</dd>
+      <dt>My models</dt><dd>The models in your LM Studio (its server must be on: Developer tab → server on; if it still shows nothing, switch on <b>Enable CORS</b> in the server settings), with their size on disk, whether they are loaded, the verdict and speed here. The speed is for <b>your</b> file: llmfit counts its own best file (often another quant), so its range is scaled to the size of your file, with all its parts when split (point at the speed for both). On a narrow screen the Arch column is left out (MTP still shows under State). <b>Show</b> opens the model in Models. "bundled with LM Studio" marks the embedding model that comes with LM Studio itself (it is not in your models folder; LM Studio uses it to search documents you add to a chat).</dd>
       <dt>My models: your files</dt><dd>My models asks once for LM Studio's models folder (the same folder as for Downloads). TensorTailor matches each model to its file by size and reads only the start of the file. The Arch column then shows the layers and the maximum context ("65 layers · max 256K"); point at it for the KV cache figures (KV heads, head size, how many layers keep the whole context). For models that TensorTailor added itself ("live" or "from LM Studio"), llmfit then counts the KV cache exactly instead of roughly. When LM Studio does not name the quant, the file name tells it.</dd>
       <dt>My models: MTP labels</dt><dd><span class="tag okay">MTP on</span> / <span class="tag">MTP off</span>: LM Studio's own setting for a loaded model. <span class="tag okay">MTP in file</span>: the header of your model file has MTP layers. <span class="tag">MTP (name)</span>: only the name says MTP; read your files to know for sure. "no MTP in file": the name says MTP, the file has none.</dd>
       <dt>My models: summary cards</dt><dd>Five cards at the top: <b>Models</b> (and how many files TensorTailor read from your folder), <b>On disk</b>, <b>Updates</b> (files with a newer version on Hugging Face), <b>Similar</b> (space of models made from the same base model, and how much keeping one per group would free) and <b>Measured</b> (your real speed as a share of llmfit's estimate). The details are in the lines above the table and in the rows.</dd>
@@ -4161,6 +4161,11 @@ async function localGgufFiles(root, maxDepth = 3) {
 // Among the files of about the right size, the one whose name and folder fit the model wins; the size difference
 // only breaks a tie (two 32B Q4_K_M files can differ by a few hundred bytes). A file another model already took
 // is skipped ("used"). A split GGUF (-00001-of-0000N) counts with all its parts.
+// The size of a model file with all its parts (a split GGUF: every -0000k-of-0000N next to part 1).
+function localTotal(f, files) {
+  const sm = splitGguf(f.name);
+  return sm ? files.filter((p) => p.dir === f.dir && (() => { const pm = splitGguf(p.name); return pm && pm[1].toLowerCase() === sm[1].toLowerCase() && pm[3] === sm[3]; })()).reduce((t, p) => t + p.size, 0) : f.size;
+}
 function matchLocalFile(x, files, used) {
   const want = x.sizeBytes;
   if (!want) return null;
@@ -4170,7 +4175,7 @@ function matchLocalFile(x, files, used) {
     if (IS_MMPROJ.test(f.name) || (used && used.has(f))) continue;
     const sm = splitGguf(f.name);
     if (sm && Number(sm[2]) > 1) continue;
-    const size = sm ? files.filter((p) => p.dir === f.dir && (() => { const pm = splitGguf(p.name); return pm && pm[1] === sm[1] && pm[3] === sm[3]; })()).reduce((t, p) => t + p.size, 0) : f.size;
+    const size = localTotal(f, files);
     const totals = [size].concat(files.filter((p) => p.dir === f.dir && IS_MMPROJ.test(p.name)).map((p) => size + p.size));
     const diff = Math.min(...totals.map((t) => Math.abs(want - t)));
     if (diff <= LOCAL_SIZE_SLACK) cands.push({ f, diff });
@@ -4196,8 +4201,10 @@ async function scanLocalGguf(interactive) {
       if (!f) continue;
       used.add(f);
       const path = (f.dir ? f.dir + "/" : "") + f.name;
-      // Size, date and the File itself: for the update check (and its SHA-256 on request).
-      const disk = { size: f.size, mtime: f.file.lastModified, file: f.file, mmproj: matchProjector(x, f, files) };
+      // Size, date and the File itself: for the update check (and its SHA-256 on request). total: all parts of a
+      // split GGUF (size is part 1 only), for the speed and the projector.
+      const total = localTotal(f, files);
+      const disk = { size: f.size, total, mtime: f.file.lastModified, file: f.file, mmproj: matchProjector(x, total, f, files) };
       try {
         const h = await ggufHeader(f.file);
         const { arch, blocks, ctx, layers } = ggufFacts(h.kv);
@@ -4215,12 +4222,12 @@ async function scanLocalGguf(interactive) {
   if (s.done || !state.dl.root) Promise.resolve(linkLmsModels(interactive)).then(() => { if (s.done) kvFillsFromFiles(); });
   if (s.done) { checkUpdates(false); findGroups(true); }
 }
-// The vision projector (mmproj) next to the model file, when LM Studio's size is model + projector.
-function matchProjector(x, f, files) {
+// The vision projector (mmproj) next to the model file, when LM Studio's size is model (all its parts) + projector.
+function matchProjector(x, total, f, files) {
   if (!x.sizeBytes) return null;
   const slack = Math.min(1024 * 1024, x.sizeBytes * 1e-4);
-  const p = files.filter((p) => p.dir === f.dir && IS_MMPROJ.test(p.name) && Math.abs(x.sizeBytes - f.size - p.size) <= slack)
-    .sort((a, b) => Math.abs(x.sizeBytes - f.size - a.size) - Math.abs(x.sizeBytes - f.size - b.size))[0];
+  const p = files.filter((p) => p.dir === f.dir && IS_MMPROJ.test(p.name) && Math.abs(x.sizeBytes - total - p.size) <= slack)
+    .sort((a, b) => Math.abs(x.sizeBytes - total - a.size) - Math.abs(x.sizeBytes - total - b.size))[0];
   return p ? { path: (p.dir ? p.dir + "/" : "") + p.name, size: p.size, mtime: p.file.lastModified, file: p.file } : null;
 }
 /* ---------- My models: is there a newer version on Hugging Face? ---------- */
@@ -4599,7 +4606,7 @@ function measEstimate(x) {
   const cat = catalogFor(x), loc = state.localGguf.byId.get(x.id);
   if (cat && cat.best.fhi > 0) {
     const b = cat.best, ownQ = lmsOwnQuant(x), P = cat.m.params || 0;  // billions
-    const ownGB = loc && loc.size ? loc.size / 1e9 : x.sizeGB;
+    const ownGB = loc && (loc.total || loc.size) ? (loc.total || loc.size) / 1e9 : x.sizeGB;
     let k = 1;
     // Also scaled when LM Studio names no quant: the size of your file is known.
     if ((!ownQ || ownQ !== String(b.q).toUpperCase()) && P > 0 && ownGB > 0) k = clamp(P * (LMS_BPP[planQuant(b.q)] || 0.58) / ownGB, 0.5, 2);
