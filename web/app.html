@@ -1472,7 +1472,7 @@ details.by-hand .hint { margin-top: 6px; }
       <dt>IQ4_XS · IQ3_M</dt><dd>I-quants: a newer kind of quant that loses less quality at the same small size, but often runs a little slower on the CPU.</dd>
       <dt>Q8_0 · Q4_0</dt><dd>The older, simple quants: Q8_0 (about 8.5 bits per weight) is close to the original quality.</dd>
       <dt>F16 · BF16 · F32</dt><dd>Not compressed: 16 or 32 bits per weight. The biggest files, with the original quality.</dd>
-      <dt>MXFP4 · MXFP8</dt><dd>4-bit and 8-bit formats that some new models are released in (gpt-oss in MXFP4). TensorTailor counts MXFP4 like Q4_K_M and MXFP8 like Q8_0, which are about the same size.</dd>
+      <dt>MXFP4 · MXFP8</dt><dd>4-bit and 8-bit formats that some new models are released in (gpt-oss in MXFP4). llmfit knows both, so TensorTailor plans them with their own size. The "Which file fits?" table has no row for them; it marks the Q4_K_M or Q8_0 row, which is about the same size.</dd>
       <dt>i1 · imatrix</dt><dd>Compressed with an importance matrix, which keeps the important weights more precise (see "Words in model names").</dd>
       <dt>mmproj-…gguf</dt><dd>The vision projector: a second file that a model needs to read images in LM Studio (see the Vision icon).</dd>
       <dt>-00001-of-00003</dt><dd>One part of a split file. You need all the parts; Download takes them together.</dd>
@@ -1562,7 +1562,7 @@ details.by-hand .hint { margin-top: 6px; }
       <dt><span class="q" aria-hidden="true">?</span> after a file name</dt><dd>In the Files tab, after each GGUF file name: opens a short list of what each part of that file name usually means (family, size, training, quant with its bits per weight, file type, split part). Click it again to close the list. It reads only the name; see "Reading a model file name".</dd>
       <dt>Run</dt><dd>"LM Studio load settings for this PC" (shown when <b>LM Studio</b> is chosen under "Run it on this PC" and the model fits): what to set in LM Studio's load dialog for this model (context length, GPU offload, flash attention, K/V cache, max concurrent predictions, speculative decoding, remember settings, and "All other fields": leave the defaults), with the reason. A mixture of experts that does not fit fully in VRAM gets one more setting, <b>Force MoE weights onto CPU</b> (in LM Studio: "Number of layers for which to force MoE weights onto CPU"): all layers stay on the GPU and the experts of that many layers wait in system RAM, which costs much less speed than layers on the CPU. TensorTailor counts each layer as about 95 % of the weights divided by the number of layers (llmfit's rule; measured on an RTX 3090 for Qwen4-35B-A3B: 0.50 GB per layer, estimated 0.47 GB). The number of layers comes from the best source available, in this order: your own file, a GGUF header that the Files or Run tab read, llmfit's list, or the model's config.json on Hugging Face (read when you open the model; a gated model needs your token for it). LM Studio's API cannot set it, so set it in LM Studio's load settings and tick "Remember settings"; point at a <span class="q">?</span> for what each setting does. The number of layers (GPU Offload) and MTP come from your own file in LM Studio once My models has read it, else from the matching GGUF file on Hugging Face. <b>Memory per context</b> (folded, under the card) lists llmfit's memory estimate per context length with KV F16 and Q8_0; a number in the Won't fit colour does not fit in your VRAM. <b>Set it by hand in LM Studio</b> (folded) says where these settings are in LM Studio. <b>Load in LM Studio with these settings</b> (when the model is in LM Studio and its server is on) first shows what will be sent, then asks LM Studio to load it: context length, flash attention, KV cache on the GPU and MTP (only when the card says MTP). When more facts about the file arrive while that window is open, it takes the new settings and says so. LM Studio's API cannot set GPU offload, Force MoE weights onto CPU and K/V cache quantization, so LM Studio keeps its own setting for those. A model that is loaded already is unloaded first; other loaded models stay, unless you tick the box to unload them. <b>Run it on this PC</b> gives the same as commands: the LM Studio command uses the card's context, and "--gpu max" only when the model fits fully in VRAM or is a mixture of experts with some experts in system RAM; the llama.cpp command puts all layers on the GPU only then (a MoE model that does not fit keeps its experts in system RAM with --cpu-moe).</dd>
       <dt>Run: Run it on this PC</dt><dd>Ready commands for LM Studio, llama.cpp or Ollama, to paste into PowerShell. A name with unusual characters goes in single quotes, so nothing in it can run; a name that cannot be made safe (for example one that starts with "-") gets no command. With LM Studio, a model you already have shows <b>your</b> file first ("Your file in LM Studio · quant Q4_K_S"); llmfit's best file is named below it as an option: higher quality but less room for context, or smaller but lower quality. Below it: settings for AI agents (OpenCode, Codex).</dd>
-      <dt>Plan</dt><dd>llmfit's planner: the minimum and recommended hardware, which routes are possible here (<b>GPU only</b>, <b>GPU + system RAM</b>, <b>MoE offload (experts in RAM)</b>, <b>CPU only</b>) with a verdict and speed for each, and <b>What would make it better?</b>: for example "+1.7 GB VRAM → Runs well (llmfit: Good)". Below: whether a target speed is reached (the answer uses the route speeds above), how many chats fit at the same time, and the disk space for your best models.</dd>
+      <dt>Plan</dt><dd>llmfit's planner: the minimum and recommended hardware, which routes are possible here (<b>GPU only</b>, <b>GPU + system RAM</b>, <b>MoE offload (experts in RAM)</b>, <b>CPU only</b>) with a verdict and speed for each, and <b>What would make it better?</b>: for example "+1.7 GB VRAM → Runs well (llmfit: Good)". Below: whether a target speed is reached (the answer uses the route speeds above), how many chats fit at the same time (parallel chats need the model fully in VRAM, so a model on the CPU alone or with MoE offload gets none), and the disk space for your best models.</dd>
     </dl>
 
     <h3 id="help-update">Updating the model list</h3>
@@ -1700,7 +1700,7 @@ self.onmessage = async (e) => {
 /* ===================== Constants ===================== */
 const USE_CASES = [["all", "All"], ["general", "General"], ["coding", "Coding"], ["reasoning", "Reasoning"], ["chat", "Chat"], ["multimodal", "Images + text"], ["embedding", "Embedding"]];
 const CTX_STEPS = [4096, 8192, 16384, 32768, 65536, 131072];
-const QUANT_BPW = { Q8_0: 8.5, Q6_K: 6.56, Q5_K_M: 5.69, Q4_K_M: 4.85, Q3_K_M: 3.91, Q2_K: 3.0, F16: 16, BF16: 16, MXFP4: 4.25, MXFP8: 8.25 };
+const QUANT_BPW = { Q8_0: 8.5, Q6_K: 6.56, Q5_K_M: 5.69, Q4_K_M: 4.85, Q3_K_M: 3.91, Q2_K: 3.0, F16: 16, BF16: 16, F32: 32, MXFP4: 4.25, MXFP8: 8.25 };
 const GPU_TABLE = [["5090", 32, 1792], ["4090", 24, 1008], ["3090 ti", 24, 1008], ["3090", 24, 936], ["7900 xtx", 24, 960], ["a6000", 48, 768], ["4080", 16, 717], ["3080", 10, 760], ["4070", 12, 504], ["3060", 12, 360]];
 const READING_PACE = 7, ROW_H = 60;
 const PLAIN = { well: { label: "Runs well", cls: "perfect" }, tight: { label: "Runs, but tight", cls: "marginal" }, slower: { label: "Runs, but slower", cls: "good" }, nofit: { label: "Won't fit", cls: "tight" } };
@@ -2495,7 +2495,8 @@ async function loadDetail(r) {
   try {
     const [detail, ladder] = await Promise.all([call("fitDetail", hw, CTX_STEPS[state.ctxIdx], r.m.id), call("ladder", hw, r.m.id, ctx, state.kvq)]);
     let plan = null, planErr = null;
-    try { plan = await call("plan", hw, r.m.id, ctx, /^Q\d|^F16|^BF16/i.test(r.best.q) ? r.best.q : null, state.kvq, null); } catch (e) { planErr = e.message; }
+    // llmfit's best quant when its planner knows it (also F32, MXFP4, MXFP8), else the planner picks.
+    try { plan = await call("plan", hw, r.m.id, ctx, PLAN_QUANTS.includes(String(r.best.q || "").toUpperCase()) ? r.best.q : null, state.kvq, null); } catch (e) { planErr = e.message; }
     Object.assign(entry, { loading: false, detail, ladder, plan, planErr });
   } catch (e) { Object.assign(entry, { loading: false, error: e.message }); }
   if (state.selected === r.m.id) renderDetail();
@@ -2611,7 +2612,7 @@ function searchedMark(rowQ, id) {
   const mq = markedQuant(id), row = String(rowQ).toUpperCase();
   if (!mq) return "";
   if (row === mq) return ` <span class="tag searched" title="The quant in your search">you searched</span>`;
-  const near = /^(Q4_0|MXFP4)$/.test(mq) ? "Q4_K_M" : /^(I?Q\d|MXFP8$)/.test(mq) ? planQuant(mq) : "";
+  const near = /^(Q4_0|MXFP4)$/.test(mq) ? "Q4_K_M" : mq === "MXFP8" ? "Q8_0" : /^I?Q\d/.test(mq) ? planQuant(mq) : "";
   return near === row ? ` <span class="tag searched" title="${esc(`The table has no ${mq} row; ${row} is about the same size`)}">closest to ${esc(mq)}</span>` : "";
 }
 // A file name holds the searched quant as a whole part ("…-Q4_K_M.gguf", "…-UD-Q4_K_XL-00001-of-00002.gguf").
@@ -2867,7 +2868,10 @@ function projTag(m, repo) {
   const p = projOf(repo);
   return p === true ? '<span class="tag okay" title="This copy has a vision projector (mmproj): LM Studio can read images with it.">vision projector</span>' : p === false ? '<span class="tag" title="This copy has no vision projector (mmproj): LM Studio uses it for text only.">no vision projector</span>' : "";
 }
-function quantOfFile(path) { const mm = /(IQ\d_[A-Z]+|Q\d_K_[SMLP]|Q\d_K|Q\d_\d|Q\d_[A-Z]|BF16|F16|F32|MXFP[48])/i.exec(path); return mm ? mm[1].toUpperCase() : ""; }
+// The quant in a file's name (Q4_K_XL stays whole); only when the name has none, the quant in its folder names.
+// A whole part only: not the Q1_0 in TQ1_0, nor the BF16 in "BF16Vision".
+const QUANT_IN_NAME = /(?<=^|[-_./ ])(IQ\d_[A-Z]+|Q\d_K_(?:XXL|XL|[SMLP])|Q\d_K|Q\d_\d|Q\d_[A-Z]|BF16|F16|F32|MXFP[48])(?=$|[-_./ ])/i;
+function quantOfFile(path) { const mm = QUANT_IN_NAME.exec(String(path).split("/").pop()) || QUANT_IN_NAME.exec(path); return mm ? mm[1].toUpperCase() : ""; }
 const splitGguf = (path) => /^(.*)-(\d{5})-of-(\d{5})(\.gguf)$/i.exec(path);
 function fileKind(path) {
   const p = path.toLowerCase();
@@ -3023,7 +3027,7 @@ function tabFiles(r) {
       const det = state.detail.get(detailKey(m.id)), lv = ladderVerdicts(det);
       // "Which file fits?" has rows for Q8_0 to Q2_K. Q4_0 and MXFP4 are counted as Q4_K_M and MXFP8 as
       // Q8_0 (about the same size); F16, BF16 and F32 are larger than any row, so they get no verdict, with the reason on hover.
-      const ladderQ = (q) => (/^(Q4_0|MXFP4)$/.test(q) ? "Q4_K_M" : /^(F16|BF16|F32)$/.test(q) ? null : planQuant(q));
+      const ladderQ = (q) => (/^(Q4_0|MXFP4)$/.test(q) ? "Q4_K_M" : q === "MXFP8" ? "Q8_0" : /^(F16|BF16|F32)$/.test(q) ? null : planQuant(q));
       const fitCell = (x) => { if (fileKind(x.path)[0] !== "model file") return ""; const q = quantOfFile(x.path); if (!q) return "—"; const lq = ladderQ(q); if (!lq) return `<span title="${esc(`${q} is the unquantized size, larger than the planner's rows (Q8_0 to Q2_K); see Memory in Overview for this PC.`)}">—</span>`; const v = lv.get(lq); return v ? `<span title="${esc(`llmfit planner for ${lq}${lq !== q ? ` (counted for ${q})` : ""}: ${PLAIN[v.plain].label} on ${v.mode}`)}"><span class="badge ${PLAIN[v.plain].cls}">${{ well: "Runs well", tight: "Tight", slower: "Slower", nofit: "Won't fit" }[v.plain]}</span></span>` : "—"; };
       // Read the GGUF header of the file llmfit picks (part 1 if split, else the smallest model file): MTP layers and more.
       const headFile = ggufHeaderFile(shown, b.q);
@@ -3085,19 +3089,18 @@ async function loadLmsSettings(r, quant) {
   if (state.view === "mine") renderView();
 }
 // llmfit's planner knows only these GGUF quants (plan.rs SUPPORTED_QUANTS); LM Studio files often have others
-// (Q4_K_S, IQ4_XS, Q5_K_S …). Those are counted as the nearest quant of the same bit size.
-const PLAN_QUANTS = ["F32", "F16", "BF16", "Q8_0", "Q6_K", "Q5_K_M", "Q4_K_M", "Q4_0", "Q3_K_M", "Q2_K"];
+// (Q4_K_S, IQ4_XS, Q5_K_S …). Those are counted as the nearest quant of the same bit size. MXFP4 (gpt-oss) and
+// MXFP8 are in llmfit v1.1.22's list, so they keep their own plan and size.
+const PLAN_QUANTS = ["F32", "F16", "BF16", "Q8_0", "Q6_K", "Q5_K_M", "Q4_K_M", "Q4_0", "Q3_K_M", "Q2_K", "MXFP4", "MXFP8"];
 function planQuant(q) {
   const u = String(q || "").toUpperCase().replace(/^UD-/, "");
   if (PLAN_QUANTS.includes(u)) return u;
-  if (u === "MXFP4") return "Q4_K_M"; // gpt-oss: about 4.25 bits per weight
-  if (u === "MXFP8") return "Q8_0"; // about 8.25 bits per weight (Q8_0: 8.5)
   const bits = /^I?Q(\d)/.exec(u);
   return bits ? { 1: "Q2_K", 2: "Q2_K", 3: "Q3_K_M", 4: "Q4_K_M", 5: "Q5_K_M", 6: "Q6_K", 8: "Q8_0" }[bits[1]] || "Q4_K_M" : "Q4_K_M";
 }
 // Shared by the Run tab's LM Studio card and My models, so both give the same advice.
 // The file the settings are for: the one in LM Studio, else llmfit's best file for this PC.
-const FILE_QUANT = /^Q\d|^IQ\d|^F16|^BF16|^MXFP[48]/i;
+const FILE_QUANT = /^Q\d|^IQ\d|^F16|^BF16|^F32|^MXFP[48]/i;
 // LM Studio does not always name the quant (seen: an empty name for a Q4_K_P file); then the name of the
 // matched model file tells it (My models reads LM Studio's folder).
 function lmsOwnQuant(lms) {
@@ -3475,7 +3478,9 @@ function tabPlan(r, d) {
   const kvSession = alt ? alt.kv_cache_gb : 0;
   // With the chosen KV cache: does one chat fit fully in VRAM, and how many more fit next to it?
   const needKv = Math.max(0.1, b.need - kvSaving(d));
-  const inVram = b.vram > 0 && b.mode !== "MoE offload" && b.level !== "tight" && needKv <= b.vram;
+  // Never for a model on the CPU alone or with MoE offload. A CPU+GPU row (llmfit counts KV F16) only when the
+  // smaller KV cache brings it under llmfit's 98 % of the VRAM, as Overview says.
+  const inVram = b.vram > 0 && b.level !== "tight" && (b.mode === "GPU" ? needKv <= b.vram : b.mode === "CPU+GPU" && kvSaving(d) > 0 && needKv <= b.vram * FIT_LIMIT);
   const free = b.vram - Math.max(0, needKv - kvSession);
   const sessions = inVram && kvSession > 0 ? Math.max(0, Math.floor(free / kvSession)) : 0;
   const kvHint = state.kvq === "fp16" ? "or use KV cache Q8_0" : state.kvq === "q8_0" ? "or use KV cache Q4_0" : "or choose a smaller quant";
@@ -4688,7 +4693,7 @@ function measLine(r) {
 // repo: llmfit's own conversion reads it live (label "live"), unless llmfit's parameter count is far from LM
 // Studio's (seen: 1.8B for a 27B GGUF repo); (2) else a row made from LM Studio's data and the file header
 // (label "from LM Studio"). state.lmsLinks remembers which row belongs to which LM Studio model.
-const LMS_BPP = { F32: 4, F16: 2, BF16: 2, Q8_0: 1.05, Q6_K: 0.8, Q5_K_M: 0.68, Q4_K_M: 0.58, Q4_0: 0.58, Q3_K_M: 0.48, Q2_K: 0.37 };
+const LMS_BPP = { F32: 4, F16: 2, BF16: 2, Q8_0: 1.05, Q6_K: 0.8, Q5_K_M: 0.68, Q4_K_M: 0.58, Q4_0: 0.58, Q3_K_M: 0.48, Q2_K: 0.37, MXFP4: 0.55, MXFP8: 1.06 };
 function lmsParamsOk(m, x) {
   if (!x.params) return true;
   const p = m.parameters_raw ? m.parameters_raw / 1e9 : parseFloat(m.parameter_count) || 0;

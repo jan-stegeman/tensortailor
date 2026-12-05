@@ -50,12 +50,23 @@ a day with a release names it. The commits are in backticks at the end of each l
 
 ### Fixed
 
+- Quant names: a file named `…-Q4_K_XL…` was read as `Q4_K`, a quant in a folder name (such as `BF16`) won over
+  the quant in the file's own name, and a quant inside another word counted too (the `Q1_0` in `TQ1_0`, the `BF16`
+  in `BF16Vision`). The file name now comes first, and only a whole part of the name counts. An F32 file got the
+  plan and LM Studio settings of Q4_K_M, and MXFP4 and MXFP8 files were planned as Q4_K_M and Q8_0, also in the
+  Plan tab and Overview of a model such as `ibm-granite/granite-4.2-8b-mxfp4`. llmfit's planner knows all three,
+  so they now keep their own plan and size (MXFP4 0.55 and MXFP8 1.06 bytes per parameter, as in llmfit). The Plan
+  tab said that chats fit in VRAM for a model that runs on the CPU alone; it now counts parallel chats for a model
+  on the GPU, and for a CPU+GPU model only when KV cache Q8_0 or Q4_0 brings it under 98 % of the VRAM (as
+  Overview says). Help says so. Test `tools/test-quant-names.json`; the MXFP steps of `tools/test-review2.json`
+  (W2) and `tools/test-review3.json` now expect MXFP4 and MXFP8 to keep their own plan (they expected Q4_K_M and
+  Q8_0).
 - My models counted only part 1 of a model file that is split in parts (`-00001-of-00002.gguf`). So the speed of
   your file came out too high, up to twice for a file in 2 parts and more for more parts (llmfit's range is scaled
   to the size of your file), and the vision
   projector next to it was never found (LM Studio's size is the model plus the projector). It now counts all the
   parts for both. The update check still compares each file with its own size. Help says so. Test
-  `tools/test-split-total.json`.
+  `tools/test-split-total.json` (`9c8b223`).
 - The LM Studio card in the Run tab took the number of layers (GPU Offload) and MTP from a GGUF file on Hugging
   Face, even when your own file in LM Studio is a different upload, for example one without MTP layers. Your own
   file now wins once My models has read its header, and the card names it ("Your file in LM Studio has MTP
