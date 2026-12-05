@@ -10,7 +10,14 @@ a day with a release names it. The commits are in backticks at the end of each l
 - In the light theme, the green of "Runs well" and the amber of "Runs, but tight" are a little darker (`#0f763a` and `#9f5006`,
   from the shared house style of the sister apps). A status label on its light tint now has a contrast of at least
   4.5:1, the level that WCAG AA asks for, on every plain background of the page (4.64:1 on the page background; it
-  was 4.40:1 there, and 4.29:1 on the darkest panel). The dark theme is unchanged.
+  was 4.40:1 there, and 4.29:1 on the darkest panel). The dark theme is unchanged (`3eec8a5`).
+
+### Fixed
+
+- The labels of a selected model in the list (NEW, measured, gated, licence, MoE, live, vLLM) stay readable: the
+  purple tint of the selected row made them weaker, down to 3.9:1 in the light theme and 4.0:1 in the dark theme. A
+  label on a selected row now keeps a solid background under its own colour, at least 5.0:1. Test
+  `tools/test-row-chips.json`.
 
 ## [2026.12.04] - 2026-12-04
 

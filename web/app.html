@@ -280,11 +280,17 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 .hf-link { color: var(--faint); text-decoration: none; font-size: 12px; padding: 0 3px; border-radius: 4px; flex: none; }
 .hf-link:hover { color: var(--accent); background: var(--accent-soft); }
 .chip { font-weight: 650; padding: 0 6px; border-radius: 5px; line-height: 17px; white-space: nowrap; flex: none; }
-.chip.moe { background: var(--accent-soft); color: var(--accent); } .chip.lock { background: var(--marginal-soft); color: var(--marginal); }
-.chip.new { background: var(--perfect-soft); color: var(--perfect); } .chip.vllm { background: var(--tight-soft); color: var(--tight); }
- .chip.upg { background: var(--accent); color: var(--accent-text); }
-.chip.meas { background: var(--perfect-soft); color: var(--perfect); }
-.chip.live { background: var(--good-soft); color: var(--good); }
+/* --chip-fill: the see-through tint of a status chip; a selected row lays it over a solid --panel (below). */
+.chip.moe { --chip-fill: var(--accent-soft); color: var(--accent); } .chip.lock { --chip-fill: var(--marginal-soft); color: var(--marginal); }
+.chip.new { --chip-fill: var(--perfect-soft); color: var(--perfect); } .chip.vllm { --chip-fill: var(--tight-soft); color: var(--tight); }
+ .chip.upg { --chip-fill: var(--accent); color: var(--accent-text); }
+.chip.meas { --chip-fill: var(--perfect-soft); color: var(--perfect); }
+.chip.live { --chip-fill: var(--good-soft); color: var(--good); }
+.chip { background: var(--chip-fill, transparent); }
+/* House style (components.md, status chips on a tint): the accent tint of a selected row (17% at the left) lowers a
+   chip on its see-through fill to 3.9:1 (light) and 4.0:1 (dark); on a solid --panel it keeps 5.0:1 or more. The
+   verdict badge sits at the right, where the tint is almost gone. */
+.row[aria-selected="true"] .chip:not(.lms) { background: linear-gradient(var(--chip-fill, transparent), var(--chip-fill, transparent)), var(--panel); }
 .live-list { margin: 6px 0 0; padding-left: 18px; max-height: 220px; overflow: auto; font-size: 13px; }
 .live-list li { margin: 2px 0; }
 .live-list button { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; font: inherit; text-align: left; }
