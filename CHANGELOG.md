@@ -20,6 +20,13 @@ a day with a release names it. The commits are in backticks at the end of each l
 
 ### Changed
 
+- The LM Studio card no longer advises MTP for every file with MTP layers. Measured on an RTX 3090 in LM Studio
+  0.4.30, MTP made a mixture of experts with experts in system RAM slower: Qwen4-35B-A3B went from 61 to 57 tok/s
+  (37 % of the guesses taken), while the dense Qwen3.8-27B went from 37 to 57 tok/s. Speculative Decoding now says
+  "Off" for a mixture of experts that does not fit fully in VRAM, "optional: try MTP" for one that fits fully on the
+  GPU (not measured), and "MTP" for other models. "Load in LM Studio" turns MTP on only in that last case, and the
+  MTP labels in My models no longer tell you to turn MTP on for a mixture of experts. Help says so. Test steps "MTP
+  in the LM Studio card" and "My models MTP labels" in `tools/test-moe-cpu.json`.
 - In the light theme, the green of "Runs well" and the amber of "Runs, but tight" are a little darker (`#0f763a` and `#9f5006`,
   from the shared house style of the sister apps). A status label on its light tint now has a contrast of at least
   4.5:1, the level that WCAG AA asks for, on every plain background of the page (4.64:1 on the page background; it
