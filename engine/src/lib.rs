@@ -433,6 +433,7 @@ pub fn catalog_json() -> String {
         "parameters_raw",
         "active_parameters",
         "num_experts",
+        "num_hidden_layers",
         "architecture",
         "context_length",
         "use_case",
