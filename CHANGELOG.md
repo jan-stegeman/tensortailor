@@ -50,6 +50,13 @@ a day with a release names it. The commits are in backticks at the end of each l
 
 ### Fixed
 
+- On a PC without a GPU (Number of GPUs 0), the LM Studio card in the Run tab said "0 GB VRAM", that the model
+  "does not fit fully in VRAM" and to lower GPU Offload until it fits in VRAM, and Load asked LM Studio to put the
+  KV cache on the GPU (`offload_kv_cache_to_gpu: true`). My models said "Tight even at 4K (8.0 GB of 0.0 GB)".
+  Both now say that the model runs on the CPU from system RAM (GPU Offload 0, KV cache at normal size, the memory
+  for a short context), or that it does not fit in system RAM. Load keeps the KV cache in system RAM, and its
+  window says so; "Memory per context" no longer colours every number as not fitting. Help says so. Test
+  `tools/test-no-gpu.json`.
 - With "What if I upgrade?" on, the Run tab said that all commands were for the upgraded PC, but the LM Studio
   load settings above them counted with your PC as it is now, for the file llmfit picks for the upgraded PC (for
   example Q8_0 where Q6_K is the best file now). My models showed the upgraded PC's verdict and speed, and Measure
@@ -57,7 +64,7 @@ a day with a release names it. The commits are in backticks at the end of each l
   LM Studio…" and My models (verdict, speed, best setting, Measure) now stay for your PC as it is now, with its own
   best file, because LM Studio runs on it; a note above the card says so, and a model that fits only with the
   upgrade gets no load settings and no `--gpu max`. The llama.cpp and Ollama commands stay for the upgraded PC.
-  Help says so. Test `tools/test-upgrade-lms.json`.
+  Help says so. Test `tools/test-upgrade-lms.json` (`e5f592d`).
 - Quant names: a file named `…-Q4_K_XL…` was read as `Q4_K`, a quant in a folder name (such as `BF16`) won over
   the quant in the file's own name, and a quant inside another word counted too (the `Q1_0` in `TQ1_0`, the `BF16`
   in `BF16Vision`). The file name now comes first, and only a whole part of the name counts. An F32 file got the
