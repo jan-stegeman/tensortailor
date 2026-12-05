@@ -50,6 +50,13 @@ a day with a release names it. The commits are in backticks at the end of each l
 
 ### Fixed
 
+- The LM Studio card in the Run tab took the number of layers (GPU Offload) and MTP from a GGUF file on Hugging
+  Face, even when your own file in LM Studio is a different upload, for example one without MTP layers. Your own
+  file now wins once My models has read its header, and the card names it ("Your file in LM Studio has MTP
+  layers"). A model whose own file names experts counts as a mixture of experts for the MTP advice, as in My
+  models. The Load window kept the settings from when it opened; when more facts arrive before you press Load, it
+  now shows the new settings with a note, and keeps the "unload the others" tick, the open JSON part and the
+  keyboard focus. Help says so. Test `tools/test-run-own-file.json`.
 - With KV cache Q8 or Q4 chosen, a model that does not fit no longer shows a smaller "needed" next to its verdict,
   such as "22.0 GB needed > 23.0 GB available: does not fit". Its numbers stay F16 (llmfit's), and the line under
   the maths says what the smaller cache gives, also when it still does not fit. When the numbers stay F16, the
@@ -60,7 +67,8 @@ a day with a release names it. The commits are in backticks at the end of each l
   it compares the part in VRAM with the VRAM and names the experts in RAM separately, instead of "82.1 GB needed >
   23.0 GB available". A model that would fit fully in VRAM with the smaller cache, with less than 0.05 GB left over,
   now gets its line as well. Help says so. Test `tools/test-kv-quant.json`; step K1 + K11 of
-  `tools/test-review3.json` now expects the part in VRAM and the experts in RAM (it expected the whole model).
+  `tools/test-review3.json` now expects the part in VRAM and the experts in RAM (it expected the whole model)
+  (`b143cf8`).
 - For a mixture of experts that runs with MoE offload, the memory in Compare, the CSV export (memory_gb), Sort by
   Smallest and Battle's memory round counted only the part in VRAM, not the experts in system RAM. A model with 1 GB
   in VRAM and 13 GB of experts in RAM looked like the smallest model and won the memory round. They now count VRAM
