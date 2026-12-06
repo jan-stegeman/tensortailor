@@ -56,11 +56,12 @@ a day with a release names it. The commits are in backticks at the end of each l
   lighter at the bottom (6.7:1 or more). The labels on the chosen row (provider, size, memory, percentage) were
   measured at 4.8:1 or more and stay as they are. Test `tools/test-contrast-row.json`.
 - Four small screen faults. A message shown while a window is open (such as "That does not look like a Hugging
-  Face token" in the token window) now shows inside that window, in front of its dark backdrop, not behind it. After
+  Face token" in the token window) now shows inside that window, in front of its dark backdrop, not behind it; when
+  the window closes, the message goes back to the page for the rest of its time. After
   a click or Enter on the favourite star in the detail panel, the keyboard focus stays on that star; it jumped to
   the same star in the list. The star in My models keeps the focus too, when the view is drawn again. The SHA-256
   codes (Files tab, finished downloads) and the folders in My models can be copied with the keyboard: Tab to one
-  and press Enter or Space. At the start the first row of the list is marked at once; it was chosen, but not marked
+  and press Enter or Space (they keep the focus when the view is drawn again). At the start the first row of the list is marked at once; it was chosen, but not marked
   until the list was drawn again. Test `tools/test-small-ui.json` (`73ad785`).
 - When one part of a download failed (for example Hugging Face answered 500), the download was marked as failed
   while the other part was still being downloaded and written: the progress still counted it, and Resume or the

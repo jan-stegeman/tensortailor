@@ -1780,7 +1780,12 @@ function safeSet(store, key, val) {
 let toastTimer = 0;
 // With a window open (such as the token window), the message goes inside it: on the page it would sit behind the
 // window's dark backdrop, and a screen reader does not read the page behind an open window.
-function toast(msg) { const t = $("toast"), host = document.querySelector("dialog[open]:modal") || document.body; if (t.parentElement !== host) host.appendChild(t); t.textContent = msg; t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 3200); }
+// A live region that has just moved is read out more reliably when its text comes a frame later. When the window
+// closes, the message goes back to the page (wire(): a "close" listener), so it does not vanish with the window.
+let toastSeq = 0;
+function toast(msg) {
+  const t = $("toast"), host = document.querySelector("dialog[open]:modal") || document.body, seq = ++toastSeq;
+  if (t.parentElement !== host) { host.appendChild(t); t.textContent = ""; requestAnimationFrame(() => { if (seq === toastSeq) t.textContent = msg; }); } else t.textContent = msg; t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 3200); }
 async function copyText(text, what) {
   let ok = false;
   try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {
@@ -2361,7 +2366,7 @@ function renderRowsWindow() {
 function focusKeyOf(root) {
   const a = document.activeElement;
   if (!a || !root.contains(a)) return null;
-  for (const k of ["data-tab", "data-watch", "data-cmp", "data-headload", "data-lmsload", "data-engine", "data-parts"]) if (a.hasAttribute(k)) return `[${k}="${CSS.escape(a.getAttribute(k))}"]`;
+  for (const k of ["data-tab", "data-watch", "data-cmp", "data-headload", "data-lmsload", "data-engine", "data-parts", "data-copy"]) if (a.hasAttribute(k)) return `[${k}="${CSS.escape(a.getAttribute(k))}"]`;
   return a.id ? "#" + CSS.escape(a.id) : null;
 }
 // A "?" button opens its explanation under the row (and closes it again): works with mouse and keyboard.
@@ -6271,6 +6276,9 @@ function wire() {
   // Each opening starts clean: an empty box (no old text for Ctrl+V to add to) and no old error.
   $("btnImport").addEventListener("click", () => { $("psSnippet").textContent = PS_LINE; $("importText").value = ""; $("importErr").hidden = true; $("dlgImport").showModal(); });
   $("dlgImport").addEventListener("close", () => { pasteSeq++; pasteBusy = 0; });
+  // "close" does not bubble, so this listens in the capture phase: a message inside a window that closes goes back
+  // to the page and stays there for the rest of its time.
+  document.addEventListener("close", (e) => { const t = $("toast"); if (e.target.tagName === "DIALOG" && e.target.contains(t)) document.body.appendChild(t); }, true);
   $("importText").addEventListener("input", () => { pasteSeq++; });
   $("btnCopySnippet").addEventListener("click", () => copyText(PS_LINE, "PowerShell line"));
   $("btnImportApply").addEventListener("click", importHardware);
@@ -6303,7 +6311,7 @@ function wire() {
     const ownArrows = ae.type === "range" || ae.tagName === "SELECT";
     if (document.querySelector("dialog[open]")) return;
     // A hash or a folder to copy is a button for the keyboard too (Enter or Space copies it, like a click).
-    if ((e.key === "Enter" || e.key === " ") && ae.matches('[data-copy][role="button"]')) { e.preventDefault(); copyText(ae.dataset.copy, ae.dataset.what || "Text"); return; }
+    if ((e.key === "Enter" || e.key === " ") && !e.ctrlKey && !e.altKey && !e.metaKey && ae.matches('[data-copy][role="button"]')) { e.preventDefault(); copyText(ae.dataset.copy, ae.dataset.what || "Text"); return; }
     if (e.key === "Escape" && !$("toolsMenu").hidden) { toggleTools(false); $("btnTools").focus(); return; }
     // An open Tools menu takes the arrow keys (Home, End too); other keys do not reach the list or the views.
     if (!$("toolsMenu").hidden) {
