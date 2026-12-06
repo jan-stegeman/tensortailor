@@ -50,11 +50,18 @@ a day with a release names it. The commits are in backticks at the end of each l
 
 ### Fixed
 
+- Four small screen faults. A message shown while a window is open (such as "That does not look like a Hugging
+  Face token" in the token window) now shows inside that window, in front of its dark backdrop, not behind it. After
+  a click or Enter on the favourite star in the detail panel, the keyboard focus stays on that star; it jumped to
+  the same star in the list. The star in My models keeps the focus too, when the view is drawn again. The SHA-256
+  codes (Files tab, finished downloads) and the folders in My models can be copied with the keyboard: Tab to one
+  and press Enter or Space. At the start the first row of the list is marked at once; it was chosen, but not marked
+  until the list was drawn again. Test `tools/test-small-ui.json`.
 - When one part of a download failed (for example Hugging Face answered 500), the download was marked as failed
   while the other part was still being downloaded and written: the progress still counted it, and Resume or the
   next download could start while that part file was still open. Now the other part is stopped first, no new part
   starts, and the download ends as failed only when nothing reads or writes any more. Test
-  `tools/test-dl-part-error.json`.
+  `tools/test-dl-part-error.json` (`2c84e89`).
 - A saved filter with a language or size that the menus do not have (from an older version or a hand-edited
   value) stopped the list at every start: the strip above the list could not find the menu item and the list stayed
   empty. A saved feature that the app does not know hid every model. Both are now dropped when the page starts;
