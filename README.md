@@ -82,7 +82,7 @@ only checked to run, not compared.
    copies the exact values from your PC (also the free space on the drive with LM Studio's models folder) to the
    clipboard and says "Copied…" (when it cannot copy, it shows the text to copy yourself); click **Paste from
    clipboard** in the Import window (or press Ctrl+V in its box and click **Use this hardware**).
-   Import also measures **Kept for Windows**, the VRAM that Windows and your screens use (the start value of 1 GB is
+   Import also measures **Kept for Windows**, the VRAM that Windows and your screens use (the start value of 2 GB is
    only an estimate, and the page says so under "Usable for models"). Import with no model loaded: when LM Studio has
    a model loaded or more than 6 GB is in use, it keeps the old value and says why.
 5. Choose what the model is for (**What is it for?**, for example *Coding*). The list sorts itself.

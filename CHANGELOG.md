@@ -26,6 +26,12 @@ a day with a release names it. The commits are in backticks at the end of each l
 
 ### Changed
 
+- The start value of "Kept for Windows" is now 2 GB instead of 1 GB: Windows, a browser and a few apps often use
+  2 to 4 GB of VRAM, so 1 GB made models look like they fit when they spilled into system RAM. A saved profile that
+  still had the old start value (never typed or measured) gets 2 GB; a typed or measured value stays. On a 24 GB
+  card "Usable for models" is now 22.0 GB until you measure it with Import…. After **Load in LM Studio** on a PC
+  with a GPU, the window now tells you to watch **Shared GPU memory** in Task Manager: when it grows, part of the
+  model went to system RAM and runs much slower. Test `tools/test-reserve-default.json`.
 - Import… measures "Kept for Windows" better. With nvidia-smi it takes total minus free of every card, so the
   driver's reserved part (250 MB on an RTX 3090) counts too; nvidia-smi's "used" left it out. With more than one
   NVIDIA card, the largest one sets the VRAM per GPU. Without nvidia-smi (AMD, Intel) it reads the Windows GPU
@@ -54,7 +60,7 @@ a day with a release names it. The commits are in backticks at the end of each l
   row's accent tint (4.5:1 is needed); they now use the darker grey there (4.8:1 light, 5.4:1 dark). The "Winner"
   badge in Battle had dark text on a green that reached 3.3:1 at its bottom in the light theme; the green is now
   lighter at the bottom (6.7:1 or more). The labels on the chosen row (provider, size, memory, percentage) were
-  measured at 4.8:1 or more and stay as they are. Test `tools/test-contrast-row.json`.
+  measured at 4.8:1 or more and stay as they are. Test `tools/test-contrast-row.json` (`69612e0`).
 - Four small screen faults. A message shown while a window is open (such as "That does not look like a Hugging
   Face token" in the token window) now shows inside that window, in front of its dark backdrop, not behind it; when
   the window closes, the message goes back to the page for the rest of its time. After
