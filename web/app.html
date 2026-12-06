@@ -741,6 +741,8 @@ input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px 
 .row[aria-selected="true"] { background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 17%, transparent), color-mix(in srgb, var(--accent) 6%, transparent) 60%, transparent); box-shadow: none; }
 .row[aria-selected="true"]::after { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
 .row[aria-selected="true"]::before, .row[aria-selected="true"] + .row::before { display: none; }
+/* On the tinted chosen row --faint falls to 3.95:1 (light and dark); --muted keeps the star and ↗ at 4.6:1 or more. */
+.row[aria-selected="true"] .star:not([aria-pressed="true"]), .row[aria-selected="true"] .hf-link:not(:hover) { color: var(--muted); }
 .av { --h: 250; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; flex: none; font: 700 13px var(--display); color: hsl(var(--h) 80% 76%); background: linear-gradient(140deg, hsl(var(--h) 55% 30% / .55), hsl(var(--h) 55% 22% / .32)); box-shadow: inset 0 0 0 1px hsl(var(--h) 70% 70% / .22); }
 :root[data-theme="light"] .av { color: hsl(var(--h) 60% 34%); background: linear-gradient(140deg, hsl(var(--h) 85% 95%), hsl(var(--h) 70% 89%)); box-shadow: inset 0 0 0 1px hsl(var(--h) 60% 45% / .2); }
 @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .av { color: hsl(var(--h) 60% 34%); background: linear-gradient(140deg, hsl(var(--h) 85% 95%), hsl(var(--h) 70% 89%)); box-shadow: inset 0 0 0 1px hsl(var(--h) 60% 45% / .2); } }
@@ -893,7 +895,7 @@ input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px 
 .fighters { gap: 16px; align-items: end; }
 .fighter { padding: 20px; }
 .fighter.win { box-shadow: 0 0 0 1px color-mix(in srgb, var(--perfect) 45%, transparent), 0 18px 50px color-mix(in srgb, var(--perfect) 14%, transparent); padding-top: 28px; }
-.crown { top: -11px; left: 50%; right: auto; transform: translateX(-50%); height: 22px; padding: 0 10px; display: inline-flex; align-items: center; font-size: 11.5px; font-weight: 700; letter-spacing: 0; color: #04130a; background: linear-gradient(180deg, #6ef0a6, var(--perfect)); box-shadow: 0 4px 14px color-mix(in srgb, var(--perfect) 40%, transparent); }
+.crown { top: -11px; left: 50%; right: auto; transform: translateX(-50%); height: 22px; padding: 0 10px; display: inline-flex; align-items: center; font-size: 11.5px; font-weight: 700; letter-spacing: 0; color: #04130a; background: linear-gradient(180deg, #6ef0a6, color-mix(in srgb, var(--perfect) 55%, #6ef0a6)); /* the light theme's --perfect at the bottom gave 4.0:1 under the dark text; this mix keeps 7:1 or more */ box-shadow: 0 4px 14px color-mix(in srgb, var(--perfect) 40%, transparent); }
 .place { font: 650 12px var(--font); color: var(--faint); }
 .fhead { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
 .fname-b { min-width: 0; }

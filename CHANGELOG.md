@@ -50,13 +50,18 @@ a day with a release names it. The commits are in backticks at the end of each l
 
 ### Fixed
 
+- Contrast, measured in light and dark. On the chosen row the star and the ↗ Hugging Face link were 4.0:1 on the
+  row's accent tint (4.5:1 is needed); they now use the darker grey there (4.8:1 light, 5.4:1 dark). The "Winner"
+  badge in Battle had dark text on a green that reached 3.3:1 at its bottom in the light theme; the green is now
+  lighter at the bottom (6.7:1 or more). The labels on the chosen row (provider, size, memory, percentage) were
+  measured at 4.8:1 or more and stay as they are. Test `tools/test-contrast-row.json`.
 - Four small screen faults. A message shown while a window is open (such as "That does not look like a Hugging
   Face token" in the token window) now shows inside that window, in front of its dark backdrop, not behind it. After
   a click or Enter on the favourite star in the detail panel, the keyboard focus stays on that star; it jumped to
   the same star in the list. The star in My models keeps the focus too, when the view is drawn again. The SHA-256
   codes (Files tab, finished downloads) and the folders in My models can be copied with the keyboard: Tab to one
   and press Enter or Space. At the start the first row of the list is marked at once; it was chosen, but not marked
-  until the list was drawn again. Test `tools/test-small-ui.json`.
+  until the list was drawn again. Test `tools/test-small-ui.json` (`73ad785`).
 - When one part of a download failed (for example Hugging Face answered 500), the download was marked as failed
   while the other part was still being downloaded and written: the progress still counted it, and Resume or the
   next download could start while that part file was still open. Now the other part is stopped first, no new part
