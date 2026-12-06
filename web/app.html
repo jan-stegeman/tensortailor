@@ -3678,9 +3678,18 @@ async function hfConfigText(idOrEntry) {
   if ([401, 403, 404].includes(res.status)) return null;
   throw new Error(res.status === 429 ? "Hugging Face asks to slow down (429)" : `Hugging Face answered ${res.status}`);
 }
-async function inPool(items, size, fn) {
-  let next = 0;
-  await Promise.all(Array.from({ length: Math.min(size, items.length) }, async () => { while (next < items.length) { const i = next++; await fn(items[i], i); } }));
+// Runs fn over the items, at most `size` at a time. After the first error no new item starts, onError runs (to stop
+// the ones still running, such as the other part of a download), and the error is thrown only when every running
+// fn has finished: nothing keeps reading or writing after the caller has moved on.
+async function inPool(items, size, fn, onError) {
+  let next = 0, failed = null;
+  await Promise.allSettled(Array.from({ length: Math.min(size, items.length) }, async () => {
+    while (!failed && next < items.length) {
+      const i = next++;
+      try { await fn(items[i], i); } catch (e) { if (!failed) { failed = { e }; if (onError) onError(e); } return; }
+    }
+  }));
+  if (failed) throw failed.e;
 }
 function addLive(model, entry) {
   state.live.models = state.live.models.filter((m) => m.name !== model.name).concat([model]);
@@ -5292,7 +5301,7 @@ async function dlRunNow(job) {
         await w.close();
       } catch (e) { job.live -= got; try { await w.abort(); } catch (x) { /* already closed */ } throw e; }
       job.have += len; job.live -= got;
-    });
+    }, () => job.ctl.abort());
     // Check the parts before the model file gets its real name: a file damaged on the way never shows up in
     // LM Studio. (The joined file is read back from disk and checked once more at the end.)
     if (job.sha256) {

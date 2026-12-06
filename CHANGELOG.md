@@ -50,10 +50,15 @@ a day with a release names it. The commits are in backticks at the end of each l
 
 ### Fixed
 
+- When one part of a download failed (for example Hugging Face answered 500), the download was marked as failed
+  while the other part was still being downloaded and written: the progress still counted it, and Resume or the
+  next download could start while that part file was still open. Now the other part is stopped first, no new part
+  starts, and the download ends as failed only when nothing reads or writes any more. Test
+  `tools/test-dl-part-error.json`.
 - A saved filter with a language or size that the menus do not have (from an older version or a hand-edited
   value) stopped the list at every start: the strip above the list could not find the menu item and the list stayed
   empty. A saved feature that the app does not know hid every model. Both are now dropped when the page starts;
-  the other saved choices stay. Test `tools/test-prefs-guard.json`.
+  the other saved choices stay. Test `tools/test-prefs-guard.json` (`f5aa78c`).
 - On a PC without a GPU (Number of GPUs 0), the LM Studio card in the Run tab said "0 GB VRAM", that the model
   "does not fit fully in VRAM" and to lower GPU Offload until it fits in VRAM, and Load asked LM Studio to put the
   KV cache on the GPU (`offload_kv_cache_to_gpu: true`). My models said "Tight even at 4K (8.0 GB of 0.0 GB)".
