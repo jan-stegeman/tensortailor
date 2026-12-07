@@ -3,6 +3,25 @@
 All notable changes to TensorTailor are written down here, newest first. Each block is one day, labelled with its date;
 a day with a release names it. The commits are in backticks at the end of each line.
 
+## [2026.12.07] - 2026-12-07
+
+### Changed
+
+- My models opens with one note under its heading row (the house style's opening page note): what TensorTailor knows
+  about your model files, with its one button at the right (**Choose the models folder**, **Read the model files**
+  or **Read again**). While the files are read it says so without a button; when reading fails the note turns amber
+  with a warning triangle and **Try again**. Before, this was the first line inside the table's card, above the
+  other status lines. The toast for a moved file and the "MTP (name)" tooltip now point to "the note at the top of
+  My models". Help has a row for the note. Test `tools/test-components.json`.
+
+### Fixed
+
+- My models fits its card in a window of 1100 to about 1275 px: when the view is 980 px wide or less, the Params column moves
+  to the grey line under the model's name ("qwen · 35B", as in the Models list) and the cells get less room at the
+  sides, so **Show** is no longer cut off at the right. Test `tools/test-components.json`.
+- A window narrower than the page (under 1100 px, or zoomed in) now scrolls sideways, so Help and the Tools menu at
+  the right end of the top bar stay in reach. Before, they were cut off. Test `tools/test-components.json`.
+
 ## [2026.12.05] - 2026-12-05
 
 ### Added

@@ -31,8 +31,8 @@ pixels, and a test checks it.
 
 - **No real screen-reader test yet.** The page was not yet tested from start to end with NVDA, JAWS or Narrator.
 - **Desktop only.** TensorTailor is made for a PC screen with a page area at least 1,100 pixels wide (the Chrome
-  window itself is a little wider, because of its edges). In a narrower window the right edge of the page is cut
-  off. Phones, tablets and touch screens are not supported.
+  window itself is a little wider, because of its edges). In a narrower window, or when you zoom in, the page
+  scrolls sideways, so Help and the Tools menu at the right end of the top bar stay in reach. Phones, tablets and touch screens are not supported.
 - **Browser.** Tested in Chrome on Windows; made for Chrome and Edge. Downloads need Chrome or Edge.
 
 ## Report a barrier

@@ -147,6 +147,9 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
+/* Narrow window or zoom (components.md "Page and card"): under the body's 1100 px the page scrolls sideways, so
+   Help and the Tools menu at the right end of the top bar stay in reach; the panels keep their own scrolling. */
+html { overflow-x: auto; overflow-y: hidden; }
 body { background: var(--bg); color: var(--text); font: 14px/1.45 var(--font); min-width: 1100px; display: flex; flex-direction: column; overflow: hidden; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -854,6 +857,30 @@ input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px 
 .mine-status .hint { margin: 6px 0 0; font-size: 12.5px; }
 .mine-status .warn-box, .mine-status .loading { margin: 6px 0 0; }
 .mine-card > .hint { padding: 0 16px 14px; }
+.mine-status:empty { display: none; }
+/* Opening page note (components.md, style A): the first thing under My models' heading row. */
+.page-note { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 14px; padding: 14px 20px; border-radius: var(--radius); background: var(--panel); box-shadow: var(--elev); overflow: hidden; }
+:root[data-theme="dark"] .page-note { background: var(--panel-2); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .page-note { background: var(--panel-2); } }
+.page-note::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--accent); }
+.page-note.warn { background: linear-gradient(var(--marginal-soft), var(--marginal-soft)), var(--panel); }
+:root[data-theme="dark"] .page-note.warn { background: linear-gradient(var(--marginal-soft), var(--marginal-soft)), var(--panel-2); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .page-note.warn { background: linear-gradient(var(--marginal-soft), var(--marginal-soft)), var(--panel-2); } }
+.page-note.warn::before { background: var(--marginal); }
+.note-ic { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent-ring); }
+.page-note.warn .note-ic { color: var(--marginal); background: linear-gradient(var(--marginal-soft), var(--marginal-soft)), var(--panel); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--marginal) 45%, transparent); }
+.note-ic svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.note-text { flex: 1 1 520px; min-width: 0; }
+.note-text p { margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--muted); }
+.note-text p:first-child { color: var(--text); }
+.note-text .s { display: inline-block; }
+.note-text .k { color: var(--accent); font-weight: 500; }
+.page-note.warn .note-text .k { color: var(--marginal); }
+.note-end { margin-left: auto; display: flex; gap: 8px; }
+.note-end:empty { display: none; }
+.help-note .note-ic { display: inline-grid; width: 24px; height: 24px; border-radius: 7px; vertical-align: -6px; margin-right: 6px; }
+.help-note .note-ic svg { width: 14px; height: 14px; }
+@media (forced-colors: active) { .page-note { border: 1px solid CanvasText; border-left-width: 3px; } .page-note::before { display: none; } .note-ic { border: 1px solid CanvasText; } }
 /* The table: avatars, sans-serif meta lines, numbers that do not wrap. */
 .mtable th { padding: 12px 10px; white-space: nowrap; border-bottom: 1px solid var(--line); }
 .mtable td { padding: 12px 10px; font-size: 13px; }
@@ -1064,6 +1091,16 @@ details.by-hand .hint { margin-top: 6px; }
 /* The Measure button on its own line under the speed (it touched "32–43 tok/s"). */
 .mtable [data-measure] { display: block; margin: 6px 0 0 auto; }
 @container view (max-width: 1150px) { .mine-card .mtable th:nth-child(2), .mine-card .mtable td:nth-child(2) { display: none; } }
+/* Narrower still (a window of 1100 to about 1275 px; at 1280 px the whole table fits): the Params column goes into the grey line under the name, as in the
+   Models list ("qwen · 35B"), and the cells get less room at the sides, so Show stays in the card. */
+.mm-p { display: none; }
+@container view (max-width: 980px) {
+  .mine-card .mtable th:nth-child(3), .mine-card .mtable td:nth-child(3) { display: none; }
+  .mine-card .mm-p { display: inline; }
+  .mine-card .mtable th, .mine-card .mtable td { padding-left: 6px; padding-right: 6px; }
+  .mine-card .mtable th:first-child, .mine-card .mtable td:first-child { padding-left: 16px; }
+  .mine-card .mtable th:last-child, .mine-card .mtable td:last-child { padding-right: 16px; }
+}
 /* ==== Screen review 2026-11-13: layout ==== */
 /* S1: below 1500 px the drag line sits at the panel's own default width (it was 46 px inside the list). */
 @media (max-width: 1500px) { .split { right: calc(var(--dw, 400px) - 4px); } }
@@ -1580,7 +1617,8 @@ details.by-hand .hint { margin-top: 6px; }
     <dl>
       <dt>Version (top left)</dt><dd>Under the name TensorTailor: the version of this page, then llmfit's version. A release from GitHub says its release tag, for example <b>v2026.11.17</b> (a second release on one day: v2026.11.17-2); a newer release has a later date. Compare it with the newest one on the repo's <b>Releases</b> page. Any other build, such as one made on a PC or by the check on every push, says <b>dev build</b> and its commit. <b>About and licences</b> (Tools menu) shows the version, the build date and the commit.</dd>
       <dt>Models · My models · Battle · Downloads</dt><dd>Click to switch, or press <kbd>1</kbd> to <kbd>4</kbd>. The small numbers on the buttons: models in your LM Studio (My models), models picked for Battle, and downloads not finished yet (Downloads). <kbd>Esc</kbd> brings you back to Models; in a text box it first leaves the box, and an open menu or window closes first.</dd>
-      <dt>My models</dt><dd>The models in your LM Studio (its server must be on: Developer tab → server on; if it still shows nothing, switch on <b>Enable CORS</b> in the server settings), with their size on disk, whether they are loaded, the verdict and speed here. The speed is for <b>your</b> file: llmfit counts its own best file (often another quant), so its range is scaled to the size of your file, with all its parts when split (point at the speed for both). On a narrow screen the Arch column is left out (MTP still shows under State). <b>Show</b> opens the model in Models. "bundled with LM Studio" marks the embedding model that comes with LM Studio itself (it is not in your models folder; LM Studio uses it to search documents you add to a chat).</dd>
+      <dt>My models</dt><dd>The models in your LM Studio (its server must be on: Developer tab → server on; if it still shows nothing, switch on <b>Enable CORS</b> in the server settings), with their size on disk, whether they are loaded, the verdict and speed here. The speed is for <b>your</b> file: llmfit counts its own best file (often another quant), so its range is scaled to the size of your file, with all its parts when split (point at the speed for both). On a narrow screen the Arch column is left out (MTP still shows under State); narrower still, the size in parameters moves to the grey line under the name ("qwen · 35B"), so <b>Show</b> stays in view. <b>Show</b> opens the model in Models. "bundled with LM Studio" marks the embedding model that comes with LM Studio itself (it is not in your models folder; LM Studio uses it to search documents you add to a chat).</dd>
+      <dt>My models: the note at the top</dt><dd><span class="help-note" aria-hidden="true"><span class="note-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg></span></span>The bar under the heading says what TensorTailor knows about your model files, with its one button at the right: <b>Choose the models folder</b>, <b>Read the model files</b> (the browser asks your OK once) or <b>Read again</b>. A purple bar is information; an amber bar with a warning triangle means reading your files failed (<b>Try again</b>).</dd>
       <dt>My models: your files</dt><dd>My models asks once for LM Studio's models folder (the same folder as for Downloads). TensorTailor matches each model to its file by size and reads only the start of the file. The Arch column then shows the layers and the maximum context ("65 layers · max 256K"); point at it for the KV cache figures (KV heads, head size, how many layers keep the whole context). For models that TensorTailor added itself ("live" or "from LM Studio"), llmfit then counts the KV cache exactly instead of roughly. When LM Studio does not name the quant, the file name tells it.</dd>
       <dt>My models: MTP labels</dt><dd><span class="tag okay">MTP on</span> / <span class="tag">MTP off</span>: LM Studio's own setting for a loaded model. <span class="tag okay">MTP in file</span>: the header of your model file has MTP layers. <span class="tag">MTP (name)</span>: only the name says MTP; read your files to know for sure. "no MTP in file": the name says MTP, the file has none.</dd>
       <dt>My models: summary cards</dt><dd>Five cards at the top: <b>Models</b> (and how many files TensorTailor read from your folder), <b>On disk</b>, <b>Updates</b> (files with a newer version on Hugging Face), <b>Similar</b> (space of models made from the same base model, and how much keeping one per group would free) and <b>Measured</b> (your real speed as a share of llmfit's estimate). The details are in the lines above the table and in the rows.</dd>
@@ -4382,7 +4420,7 @@ async function updHash(path) {
     const st = updStatus(f);
     toast(st.code === "same" ? "SHA-256 is the same as on Hugging Face: your file is up to date." : st.code === "update" ? "SHA-256 differs from Hugging Face: a newer version is available." : "SHA-256 read: " + sha.slice(0, 16) + "…");
   } catch (e) {
-    if (e.name !== "AbortError") toast(/NotReadable|NotFound/.test(e.name || e.message) ? "The file changed or moved since it was read: press Read again above the list." : "Could not read the file: " + e.message);
+    if (e.name !== "AbortError") toast(/NotReadable|NotFound/.test(e.name || e.message) ? "The file changed or moved since it was read: press Read again at the top of My models." : "Could not read the file: " + e.message);
   } finally { updState.hashing = null; updState.ctl = null; renderView(); }
 }
 // The update line under a model's name in My models.
@@ -4881,15 +4919,23 @@ function lmsLinkLine() {
 }
 // A status line in My models: the sentence, and its button at the right end (not inside the sentence).
 const actLine = (text, btn) => `<p class="hint act-line"><span>${text}</span>${btn}</p>`;
-function localGgufLine() {
+// The opening page note of My models (components.md, style A): one bar under the heading row about your model
+// files. Each <p> is a line; each sentence is a .s, so a line wraps only between sentences.
+const NOTE_IC = {
+  info: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg>',
+  warn: '<svg viewBox="0 0 24 24"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg>'
+};
+const pageNote = (lines, btn, warn) => `<div class="tip page-note${warn ? " warn" : ""}"><span class="note-ic" aria-hidden="true">${NOTE_IC[warn ? "warn" : "info"]}</span><div class="note-text">${lines.map((l) => `<p>${l.map((s) => `<span class="s">${s}</span>`).join(" ")}</p>`).join("")}</div><div class="note-end">${btn || ""}</div></div>`;
+function localGgufNote() {
   const s = state.localGguf, nonEmb = state.lms.models.filter((x) => !/embed/i.test(x.type));
   const n = nonEmb.length, matched = nonEmb.filter((x) => s.byId.has(x.id)).length;
   const btn = (label) => `<button class="btn small" id="btnLocalGguf">${label}</button>`;
-  if (s.busy) return `<div class="loading">Reading the GGUF headers of your model files${s.folder ? " in " + esc(s.folder) : ""}…</div>`;
-  if (s.error) return `<div class="warn-box">Could not read your model files: ${esc(s.error)}</div><p class="hint">${btn("Try again")}</p>`;
-  if (s.done) return actLine(`Read from your files in <b>${esc(s.folder)}</b>: ${matched} of ${n} models matched (${s.files} .gguf files). Layers, maximum context and MTP come from each file's header.`, btn("Read again"));
-  if (!state.dl.root) return actLine(`LM Studio does not say which file a model uses. To read MTP, layers and maximum context from your own files, and to check them for updates on Hugging Face, choose LM Studio's models folder (the same folder as for Downloads). TensorTailor only reads the start of each file.`, btn("Choose the models folder"));
-  return actLine(`To read MTP, layers and maximum context from your own files in <b>${esc(state.dl.root.name)}</b>, the browser needs your OK once. TensorTailor only reads the start of each file.`, btn("Read the model files"));
+  const k = (t) => `<span class="k">${esc(t)}</span>`;
+  if (s.busy) return pageNote([[`Reading the GGUF headers of your model files${s.folder ? " in " + k(s.folder) : ""}…`], ["TensorTailor only reads the start of each file."]]);
+  if (s.error) return pageNote([["Could not read your model files."], [esc(s.error)]], btn("Try again"), true);
+  if (s.done) return pageNote([[`Read from your files in ${k(s.folder)}: ${matched} of ${n} models matched (${s.files} .gguf files).`], ["Layers, maximum context and MTP come from each file's header."]], btn("Read again"));
+  if (!state.dl.root) return pageNote([["LM Studio does not say which file a model uses."], [`To read MTP, layers and maximum context from your own files, and to check them for updates on Hugging Face, choose ${k("LM Studio's models folder")} (the same folder as for ${k("Downloads")}).`, "TensorTailor only reads the start of each file."]], btn("Choose the models folder"));
+  return pageNote([[`To read MTP, layers and maximum context from your own files in ${k(state.dl.root.name)}, the browser needs your OK once.`], ["TensorTailor only reads the start of each file."]], btn("Read the model files"));
 }
 
 // "Best setting" in My models. Matched to llmfit's list: the same planner numbers as the Run tab's LM Studio card,
@@ -4991,18 +5037,20 @@ function viewMine() {
     // The same favorite star as in the Models list (stars belong to models in llmfit's list).
     const star = cat ? `<button class="star" data-watch="${esc(cat.m.id)}" aria-pressed="${state.watch.has(cat.m.id)}" title="${esc("Favourite (same star as in Models): " + cat.m.id)}" aria-label="Favourite ${esc(x.name)}">${state.watch.has(cat.m.id) ? "★" : "☆"}</button>` : `<span class="star" style="opacity:.35;cursor:default" title="Not matched to a model in llmfit's list, so it has no favourite star">☆</span>`;
     const ownQ = lmsOwnQuant(x);
-    return `<tr><td><div class="mm">${star}${avatar({ name: x.name, provider: x.publisher, id: x.id })}<div class="mm-n"><div class="mm-t"><a class="d-id" href="${esc(link)}" target="_blank" rel="noopener" title="${esc(x.name)}"><b>${esc(x.name)}</b> ↗</a>${capIcons(lmsCaps)}</div><div class="hash">${esc(x.publisher)}${bundled ? ` <span class="tag" title="${esc(LMS_BUNDLED_TIP)}">bundled with LM Studio</span>` : ""}${isEmb ? "" : grpTag(x)}</div>${isEmb ? "" : updLine(x)}</div></div></td>
+    const paramsTxt = x.paramsStr || (x.params ? fmtParams(x.params) : "—");
+    return `<tr><td><div class="mm">${star}${avatar({ name: x.name, provider: x.publisher, id: x.id })}<div class="mm-n"><div class="mm-t"><a class="d-id" href="${esc(link)}" target="_blank" rel="noopener" title="${esc(x.name)}"><b>${esc(x.name)}</b> ↗</a>${capIcons(lmsCaps)}</div><div class="hash">${esc(x.publisher)}${paramsTxt !== "—" ? `<span class="mm-p">${x.publisher ? " · " : ""}${esc(paramsTxt)}</span>` : ""}${bundled ? ` <span class="tag" title="${esc(LMS_BUNDLED_TIP)}">bundled with LM Studio</span>` : ""}${isEmb ? "" : grpTag(x)}</div>${isEmb ? "" : updLine(x)}</div></div></td>
       <td style="white-space:nowrap">${x.arch ? `<span class="tag" title="Architecture: the model design that llama.cpp (inside LM Studio) uses to run it, read from the model file by LM Studio.">${esc(x.arch)}</span>` : "—"}${mtpArch ? ` <span class="tag okay" title="${esc(MTP_WHAT + "\n" + mtpWhy)}">MTP</span>` : ""}${locLine}</td>
-      <td class="r">${esc(x.paramsStr || (x.params ? fmtParams(x.params) : "—"))}</td>
+      <td class="r">${esc(paramsTxt)}</td>
       <td><span class="quant">${esc(ownQ || "—")}</span></td><td class="r">${x.sizeGB ? gb(x.sizeGB) : "—"}</td>
-      <td><span class="tag ${x.loaded ? "okay" : ""}">${x.loaded ? "loaded" + (x.loadedCtx ? " · " + fmtCtx(x.loadedCtx) : "") : "not loaded"}</span>${x.mtp !== null ? ` <span class="tag ${x.mtp ? "okay" : ""}" title="${esc(MTP_WHAT + (x.mtp ? "\nLM Studio uses it for this model now." + (mtpMoe ? MTP_MOE_HINT : "") : mtpMoe ? "\nLM Studio does not use it now." + MTP_MOE_HINT : "\nLM Studio does not use it now: in the model's load settings, turn on speculative decoding with MTP (only works if the model file has MTP layers)."))}">MTP ${x.mtp ? "on" : "off"}</span>` : fileMtp ? ` <span class="tag okay" title="${esc(MTP_WHAT + "\n" + mtpWhy + (mtpMoe ? MTP_MOE_HINT : "\nIn LM Studio's load settings, turn on speculative decoding with MTP (or use Load in LM Studio in the Run tab)."))}">MTP in file</span>` : fileMtp === null && x.mtpName ? ` <span class="tag" title="${esc(MTP_WHAT + "\nThe name says MTP. Load the model, or read your model files (above the list), to know for sure.")}">MTP (name)</span>` : ""}${warn}</td>
+      <td><span class="tag ${x.loaded ? "okay" : ""}">${x.loaded ? "loaded" + (x.loadedCtx ? " · " + fmtCtx(x.loadedCtx) : "") : "not loaded"}</span>${x.mtp !== null ? ` <span class="tag ${x.mtp ? "okay" : ""}" title="${esc(MTP_WHAT + (x.mtp ? "\nLM Studio uses it for this model now." + (mtpMoe ? MTP_MOE_HINT : "") : mtpMoe ? "\nLM Studio does not use it now." + MTP_MOE_HINT : "\nLM Studio does not use it now: in the model's load settings, turn on speculative decoding with MTP (only works if the model file has MTP layers)."))}">MTP ${x.mtp ? "on" : "off"}</span>` : fileMtp ? ` <span class="tag okay" title="${esc(MTP_WHAT + "\n" + mtpWhy + (mtpMoe ? MTP_MOE_HINT : "\nIn LM Studio's load settings, turn on speculative decoding with MTP (or use Load in LM Studio in the Run tab)."))}">MTP in file</span>` : fileMtp === null && x.mtpName ? ` <span class="tag" title="${esc(MTP_WHAT + "\nThe name says MTP. Load the model, or read your model files (the note at the top of My models), to know for sure.")}">MTP (name)</span>` : ""}${warn}</td>
       <td>${isEmb ? '<span class="tag">embedding model</span>' : plain ? verdict(plain) + `<div class="hash">${cat ? (lmsOnly(cat.m.id) ? "made from LM Studio's data" : "llmfit: " + esc(cat.m.id)) : "from your file (rough)"}</div>` : "—"}</td>
       <td class="r"${rangeTip ? ` title="${esc(rangeTip)}"` : ""}>${isEmb ? "—" : range + (range !== "—" ? " tok/s" : "") + measCell(x)}</td><td style="font-size:12.5px;color:var(--muted);max-width:220px"${best.tip ? ` title="${esc(best.tip)}"` : ""}>${esc(tipText)}</td>
       <td class="r" style="white-space:nowrap">${cat ? `<button class="btn small" data-show="${esc(cat.m.id)}">Show</button>` : ""}</td></tr>`;
   }).join("");
   return `<div class="view-head"><h1>My models</h1><span class="status-line"><span class="dot ok"></span>Connected to LM Studio at 127.0.0.1:1234 · ${s.models.length} models · ${gb(totalGB)} on disk</span><span class="spacer"></span><button class="btn small" id="btnLmsRefresh">Refresh</button></div>
+    ${localGgufNote()}
     ${mineKpis(totalGB)}
-    <section class="card mine-card"><div class="mine-status">${localGgufLine()}${updSummaryLine()}${measSummaryLine()}${lmsLinkLine()}${kvFillLine()}</div><table class="mtable"><thead><tr><th>Model in LM Studio</th><th title="Architecture (model design), as LM Studio reports it">Arch</th><th class="r" title="Number of parameters, as LM Studio reports it">Params</th><th>Quant</th><th class="r">On disk</th><th>State</th><th>Verdict here</th><th class="r">Speed</th><th>Best setting</th><th></th></tr></thead><tbody>${rows}</tbody></table>
+    <section class="card mine-card"><div class="mine-status">${updSummaryLine()}${measSummaryLine()}${lmsLinkLine()}${kvFillLine()}</div><table class="mtable"><thead><tr><th>Model in LM Studio</th><th title="Architecture (model design), as LM Studio reports it">Arch</th><th class="r" title="Number of parameters, as LM Studio reports it">Params</th><th>Quant</th><th class="r">On disk</th><th>State</th><th>Verdict here</th><th class="r">Speed</th><th>Best setting</th><th></th></tr></thead><tbody>${rows}</tbody></table>
       <p class="hint">"llmfit: …" = matched to a model in llmfit's list (the match is by name; check it). "made from LM Studio's data" = a row TensorTailor made from LM Studio and the file header. "from your file (rough)" = not matched, so the verdict comes from the file size LM Studio reports. "Best setting" for a matched model comes from llmfit's planner, the same advice as the LM Studio card in the Run tab (with your quant, capped at LM Studio's maximum context).</p></section>${simGroupsCard(totalGB)}`;
 }
 
