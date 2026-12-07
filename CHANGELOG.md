@@ -21,6 +21,12 @@ a day with a release names it. The commits are in backticks at the end of each l
   sides, so **Show** is no longer cut off at the right. Test `tools/test-components.json`.
 - A window narrower than the page (under 1100 px, or zoomed in) now scrolls sideways, so Help and the Tools menu at
   the right end of the top bar stay in reach. Before, they were cut off. Test `tools/test-components.json`.
+- The Monday catalog is stored again although llmfit v1.1.22's test `hf_models_include_amazon_ergo` fails. That is
+  a bug in llmfit, reported upstream (https://github.com/AlexsJones/llmfit/issues/1338): a re-upload, `ml-resources/Ergo`, gets an estimated 1663.4B
+  parameters, and llmfit's merge of re-uploads gives that number to Amazon-FMR/Ergo (really 1105.6B). The 7 December
+  run therefore stored nothing, so the new models of that week (for example Qwen/Qwen4-35B-A3B) were missing. The
+  workflow now allows only that one test, only for llmfit v1.1.22, and says so in the run summary; every other failed
+  test, or a build error, still stops the run.
 
 ## [2026.12.05] - 2026-12-05
 

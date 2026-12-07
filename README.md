@@ -196,7 +196,9 @@ file, once TensorTailor has read your models folder in My models.
   it; if there is none or it is older than 8 days, the release uses llmfit's own catalog, with a warning, and
   that alone is no reason for a new release. A GitHub error or a damaged catalog stops the release run. The
   release notes say which catalog was used. Rows that llmfit itself cannot read (for example a context of 100 billion tokens) are taken out and
-  listed in the run summary. The engine merges re-uploads of the same model into one row and keeps the newest
+  listed in the run summary. A failed catalog test of llmfit stops the run, except a known llmfit bug that the
+  workflow names for that one llmfit version, with its issue link; the run summary then says so, and the next
+  llmfit version must pass the test again. The engine merges re-uploads of the same model into one row and keeps the newest
   date of them all, so `web/build.mjs` also stores each repo's own release date (and the number of catalog rows)
   from the catalog file; the page shows that date ("released", NEW). The scraper and llmfit's checks run in a job
   that can only read this repository; a second job, which runs none of llmfit's code, checks that the result
