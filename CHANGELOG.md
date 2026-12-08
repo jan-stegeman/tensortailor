@@ -10,12 +10,15 @@ with all changes of 2026-12-04 to 2026-12-07 and the Monday catalog of 2026-12-0
 Qwen/Qwen4-35B-A3B). It is the first release with **search-index.json** as a release file (22563 models and 159 Help
 parts).
 
-### Changed (after the release; in the next one)
+Released again as v2026.12.08-2 by the weekly run on its own (scheduled for Tuesday 06:00 UTC, started by GitHub at
+17:58 UTC), built from `f4d7eef` with the same catalog: the first release that opens dark.
+
+### Changed (in v2026.12.08-2)
 
 - The page opens in the dark theme, also when Windows is set to light, until you choose **Light or dark** (Tools ☰ or
   the key <kbd>T</kbd>); it remembers your choice, as before. The `<html>` tag carries the dark theme itself, so there
   is no light flash at the start. Help says so, as in the sister apps. Test `tools/test-theme-default.json`; the test
-  runner can now play a light or dark system setting (`"colorScheme"`).
+  runner can now play a light or dark system setting (`"colorScheme"`) (`f4d7eef`).
 
 ## [2026.12.07] - 2026-12-07
 
