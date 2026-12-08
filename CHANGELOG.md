@@ -3,6 +3,20 @@
 All notable changes to TensorTailor are written down here, newest first. Each block is one day, labelled with its date;
 a day with a release names it. The commits are in backticks at the end of each line.
 
+## [2026.12.08] - 2026-12-08
+
+Released as v2026.12.08 (started by hand: the Tuesday schedule had not started by 17:56 UTC+1), built from `121cf5b`
+with all changes of 2026-12-04 to 2026-12-07 and the Monday catalog of 2026-12-07 (24012 models, for example
+Qwen/Qwen4-35B-A3B). It is the first release with **search-index.json** as a release file (22563 models and 159 Help
+parts).
+
+### Changed (after the release; in the next one)
+
+- The page opens in the dark theme, also when Windows is set to light, until you choose **Light or dark** (Tools ☰ or
+  the key <kbd>T</kbd>); it remembers your choice, as before. The `<html>` tag carries the dark theme itself, so there
+  is no light flash at the start. Help says so, as in the sister apps. Test `tools/test-theme-default.json`; the test
+  runner can now play a light or dark system setting (`"colorScheme"`).
+
 ## [2026.12.07] - 2026-12-07
 
 ### Changed
@@ -12,21 +26,21 @@ a day with a release names it. The commits are in backticks at the end of each l
   or **Read again**). While the files are read it says so without a button; when reading fails the note turns amber
   with a warning triangle and **Try again**. Before, this was the first line inside the table's card, above the
   other status lines. The toast for a moved file and the "MTP (name)" tooltip now point to "the note at the top of
-  My models". Help has a row for the note. Test `tools/test-components.json`.
+  My models". Help has a row for the note. Test `tools/test-components.json` (`7d2c331`).
 
 ### Fixed
 
 - My models fits its card in a window of 1100 to about 1275 px: when the view is 980 px wide or less, the Params column moves
   to the grey line under the model's name ("qwen · 35B", as in the Models list) and the cells get less room at the
-  sides, so **Show** is no longer cut off at the right. Test `tools/test-components.json`.
+  sides, so **Show** is no longer cut off at the right. Test `tools/test-components.json` (`7d2c331`).
 - A window narrower than the page (under 1100 px, or zoomed in) now scrolls sideways, so Help and the Tools menu at
-  the right end of the top bar stay in reach. Before, they were cut off. Test `tools/test-components.json`.
+  the right end of the top bar stay in reach. Before, they were cut off. Test `tools/test-components.json` (`7d2c331`).
 - The Monday catalog is stored again although llmfit v1.1.22's test `hf_models_include_amazon_ergo` fails. That is
   a bug in llmfit, reported upstream (https://github.com/AlexsJones/llmfit/issues/1338): a re-upload, `ml-resources/Ergo`, gets an estimated 1663.4B
   parameters, and llmfit's merge of re-uploads gives that number to Amazon-FMR/Ergo (really 1105.6B). The 7 December
   run therefore stored nothing, so the new models of that week (for example Qwen/Qwen4-35B-A3B) were missing. The
   workflow now allows only that one test, only for llmfit v1.1.22, and says so in the run summary; every other failed
-  test, or a build error, still stops the run.
+  test, or a build error, still stops the run (`121cf5b`).
 
 ## [2026.12.05] - 2026-12-05
 
@@ -41,13 +55,13 @@ a day with a release names it. The commits are in backticks at the end of each l
   0.4.30 for that model (Auto Fit off): each layer freed 0.50 GB (estimate 0.47 GB), and 6 layers at 64K loaded with
   67-77 tok/s. The layer count comes from your own file, llmfit's list or a GGUF header the Run tab read. LM Studio's
   API cannot set it, so the load window says to set it in LM Studio. The `lms load` command gets `--gpu max` for such
-  a model. Help says so. Test `tools/test-moe-cpu.json`.
+  a model. Help says so. Test `tools/test-moe-cpu.json` (`82088d4`).
 
 - While "Kept for Windows" still has its start value of 1 GB, a second line under "Usable for models" says that it
   is an estimate and that Import… measures it. The page remembers where the value comes from (the estimate, measured
   by Import… with the date, or typed by you) in the saved hardware profile; an older profile with 1 GB counts as the
   estimate, any other old value as typed. Pointing at the field shows the date of the measurement. Help has its own
-  row for the line. Test `tools/test-reserve.json`.
+  row for the line. Test `tools/test-reserve.json` (`0ce3df5`).
 
 ### Changed
 
@@ -56,17 +70,17 @@ a day with a release names it. The commits are in backticks at the end of each l
   still had the old start value (never typed or measured) gets 2 GB; a typed or measured value stays. On a 24 GB
   card "Usable for models" is now 22.0 GB until you measure it with Import…. After **Load in LM Studio** on a PC
   with a GPU, the window now tells you to watch **Shared GPU memory** in Task Manager: when it grows, part of the
-  model went to system RAM and runs much slower. Test `tools/test-reserve-default.json`.
+  model went to system RAM and runs much slower. Test `tools/test-reserve-default.json` (`a11dc4b`).
 - Import… measures "Kept for Windows" better. With nvidia-smi it takes total minus free of every card, so the
   driver's reserved part (250 MB on an RTX 3090) counts too; nvidia-smi's "used" left it out. With more than one
   NVIDIA card, the largest one sets the VRAM per GPU. Without nvidia-smi (AMD, Intel) it reads the Windows GPU
   counter (Dedicated GPU memory in Task Manager); before, such a PC got a made-up 1 GB. When nothing can be measured,
   the import keeps the old value and says how to read it in Task Manager. The value is rounded up to 0.25 GB (it was
-  rounded to the nearest). On an RTX 3090 with three screens and no model loaded it measured 3.6-4.2 GB.
+  rounded to the nearest). On an RTX 3090 with three screens and no model loaded it measured 3.6-4.2 GB (`0ce3df5`).
 - An import no longer overwrites "Kept for Windows" with VRAM that a model uses: when LM Studio has a model loaded,
   or more than 6 GB is in use (a model of another app), the old value stays and a message says why. A change you make
   while the import asks LM Studio wins. Test step 6 of `tools/test-review2.json` now expects the old value for 10.3 GB
-  in use (it expected 8, the limit).
+  in use (it expected 8, the limit) (`0ce3df5`).
 - The LM Studio card no longer advises MTP for every file with MTP layers. Measured on an RTX 3090 in LM Studio
   0.4.30, MTP made a mixture of experts with experts in system RAM slower: Qwen4-35B-A3B went from 61 to 57 tok/s
   (37 % of the guesses taken), while the dense Qwen3.8-27B went from 37 to 57 tok/s. Speculative Decoding now says
@@ -212,7 +226,7 @@ a day with a release names it. The commits are in backticks at the end of each l
   also store scale numbers, and in a mix (S, M, L, XL, and Q2_K) some parts stay more precise (`adb485f`).
 - Help, row "Version (top left)": it names the menu item by its real label, **About and licences**, and says that any
   build other than a release (one made on a PC or by the check on every push) shows `dev build`. About and the README
-  say the same; before, they said "or by a test run", but a weekly test run gets a version tag.
+  say the same; before, they said "or by a test run", but a weekly test run gets a version tag (`a33bbbd`).
 - A mixture of experts fetched as a repo with only GGUF files (for example `unsloth/Qwen4-35B-A3B-GGUF`) no longer
   counts as one dense model. llmfit's conversion knows experts only from config.json, which such a repo does not
   have, so the list showed it on CPU+GPU at about 2 tok/s. When you open it, TensorTailor reads the header of one of
@@ -224,7 +238,8 @@ a day with a release names it. The commits are in backticks at the end of each l
   file, with the same formula, and My models names it under the list. LM Studio's size label "8x7B" now counts as
   8 × 7B, as llmfit counts that name (it was read as 7B) (`a0ce4d8`).
 - A fetched model could disappear when two updates of the list ran at the same time (for example a fetch while the
-  models of LM Studio were added): it counted as "merged into llmfit's list". The updates now run one after the other.
+  models of LM Studio were added): it counted as "merged into llmfit's list". The updates now run one after the other
+  (`d4edfd5`).
 
 ## [2026.12.02] - 2026-12-02
 

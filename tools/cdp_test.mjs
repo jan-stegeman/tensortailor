@@ -1,7 +1,8 @@
 // Opens a page in headless Chrome or Edge through the DevTools protocol, prints console
 // messages and errors, waits for a JS condition, runs optional steps, and saves
 // a screenshot. A step may have "js" (run it), "log", "wait" (ms) and "shot"
-// (save a screenshot to that path after the wait; with "clip", a CSS selector, only that element). Usage:
+// (save a screenshot to that path after the wait; with "clip", a CSS selector, only that element), "viewport"
+// ([width, height]) and "colorScheme" ("light" or "dark": the system setting from that step on). Usage:
 //   node cdp_test.mjs <edge.exe> <url> <screenshot.png> [waitExpr] [stepsJson]
 // With the environment variable CDP_SERVE_DIR set, the folder is served on
 // http://127.0.0.1:<free port>/ and "{server}" in the url is replaced by it
@@ -86,6 +87,10 @@ const steps = JSON.parse((stepsJson.endsWith(".json") ? readFileSync(stepsJson, 
 for (const step of steps) {
   if (Array.isArray(step.viewport) && step.viewport.length === 2) {
     await send("Emulation.setDeviceMetricsOverride", { width: step.viewport[0], height: step.viewport[1], deviceScaleFactor: 1, mobile: false });
+  }
+  // "colorScheme": "light" or "dark" plays the system setting (prefers-color-scheme) from this step on.
+  if (step.colorScheme === "light" || step.colorScheme === "dark") {
+    await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: step.colorScheme }] });
   }
   const out = step.js ? await evaluate(step.js) : undefined;
   if (step.log) console.log(`[step] ${step.log}:`, typeof out === "string" ? out.slice(0, 800) : JSON.stringify(out));
