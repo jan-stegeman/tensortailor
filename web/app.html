@@ -1883,7 +1883,10 @@ function logClean(s, strict) {
     // GlyphGarage 97: the part after it was shown)
     .replace(/\b[A-Z]:[\\/]+Users[\\/]+[^\\/"]+/gi, "%USERPROFILE%")
     .replace(LOG_FILE, "")
-    .replace(/\\{2,}[^\\\s"<>|]+\\+[^\\"<>|]+(\\+[^\s"<>|]*)?/g, "<network path>");
+    // a folder deeper in a share may hold a space (Kim Smith): such a part counts when a "\" follows it and it holds no
+    // character a Windows name cannot hold (: * ? " < > | /) and no "%" (the %USERPROFILE% put in above), so the text
+    // after the path (at C:\..., an address, a user folder) stays
+    .replace(/\\{2,}[^\\\s"<>|]+\\+[^\\"<>|]+(?:\\+[^\\/:*?"<>|%]+(?=\\))*(\\+[^\s"<>|]*)?/g, "<network path>");
   if (strict) t = t.replace(LOG_QUOTE, (m, cut) => (cut ? `${m[0]}<text, ${m.length - 1} characters, cut off>` : `${m[0]}<text, ${m.length - 2} characters>${m[m.length - 1]}`));
   return t
     .replace(/\b100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}\b/g, "<Tailscale address>")

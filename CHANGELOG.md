@@ -23,7 +23,8 @@ a day with a release names it. The commits are in backticks at the end of each l
 - **Day log, cleaner still** (note of GlyphGarage 97): a quote mark inside a web address or a file address
   (`Anna's/x.pdf`) and an apostrophe in a user folder or a network share (`O'Brien`, `James' files`) no longer let the
   rest show; a quote runs to its last closing mark (`'James' photo.png'` is one quote); a quote after a digit, and
-  text between ” ” or ’ ’, is hidden too.
+  text between ” ” or ’ ’, is hidden too. A folder with a space deeper in a network share (`Kim Smith`) is hidden
+  as well.
 
 ## [2026.12.08] - 2026-12-08
 
