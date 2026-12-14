@@ -1813,6 +1813,11 @@ let storeFullSaid = false;
 function safeSet(store, key, val) {
   try { if (val === null) window[store].removeItem(key); else window[store].setItem(key, val); return true; }
   catch (e) {
+    // The day log (tt-daylog) is the first thing to go: the user's own data matters more than log lines. Chrome
+    // gives all file:// pages (the sister apps too) one shared storage.
+    if (e && (e.name === "QuotaExceededError" || e.code === 22) && store === "localStorage" && key !== "tt-daylog") {
+      try { if (localStorage.getItem("tt-daylog") !== null) { localStorage.removeItem("tt-daylog"); window[store].setItem(key, val); return true; } } catch (e2) { /* still full */ }
+    }
     if (!storeFullSaid && e && (e.name === "QuotaExceededError" || e.code === 22)) {
       storeFullSaid = true;
       setTimeout(() => toast("This browser's storage for TensorTailor is full, so a change was not saved: it works until you close the page. Tools → Catalog → Remove fetched models frees the most room."), 0);
@@ -1820,6 +1825,113 @@ function safeSet(store, key, val) {
     return false;
   }
 }
+
+/* ---------- Day log (house style references/app-logs.md) ---------- */
+// What Claude reads when the owner says "check de log files" on the BootBay stick: errors, clicks that did not work
+// out, and the main tasks (RUN-START / RUN-END with their PROMISE, BROKEN when it was not kept). A page cannot write
+// a file: the lines wait in this browser (localStorage "tt-daylog": 7 days, at most 400 lines, at most 60 a minute)
+// until the BootBay helper takes them.
+// shortcut: nothing sends the lines yet; the helper action for sister apps is built in the BootBay chat first, then
+// TensorTailor sends its queue (each item keeps its own day and time) and removes what was taken.
+// Never in a line: what the user types or pastes, a token, the user folder, a network path, a home or Tailscale
+// address (logClean: the rules of BootBay's Protect-LogText, plus tokens and file URLs).
+const DAYLOG_KEY = "tt-daylog", DAYLOG_DAYS = 7, DAYLOG_MAX = 400, DAYLOG_TEXT = 300, DAYLOG_PER_MIN = 60;
+let dayLogMin = 0, dayLogCount = 0;
+const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+// strict: a message of unknown origin (the catch-all): any "quoted text" in it may be what the user typed or pasted
+// (Chrome's JSON errors quote their input), so only its length stays.
+// Order matters (Antigravity review): line breaks first, so a quote over several lines is still one quote; the user
+// folder before file URLs are shortened (a file URL whose user name holds "(1)" kept the name); single and doubled
+// separators (a path inside JSON text has every backslash twice).
+function logClean(s, strict) {
+  let t = String(s == null ? "" : s).replace(/[\r\n\t]+/g, " ");
+  // one pass from left to right: a closed quote, or a last quote that is never closed (the text was cut off)
+  if (strict) t = t.replace(/"([^"]*)("|$)/g, (m, inner, end) => (end ? `"<text, ${inner.length} characters>"` : `"<text, ${inner.length} characters, cut off>`));
+  return t
+    .replace(/\bhf_[A-Za-z0-9]{6,}/g, "<token>")
+    .replace(/\bBearer\s+\S+/gi, "Bearer <token>")
+    .replace(/\b[A-Z]:[\\/]+Users[\\/]+[^\\/"']+/gi, "%USERPROFILE%")
+    .replace(/\bfile:\/\/\/?[^\s"']*\//gi, "")
+    .replace(/\\{2,}[^\\\s"'<>|]+\\+[^\\"'<>|]+(\\+[^\s"'<>|]*)?/g, "<network path>")
+    .replace(/\b100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}\b/g, "<Tailscale address>")
+    .replace(/\b(192\.168|10\.\d{1,3}|172\.(1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}\b/g, "<home address>")
+    .trim().slice(0, DAYLOG_TEXT);
+}
+// always: the end of a run (RUN-END, BROKEN, its CLICK-MISS) gets in past the limit of a minute: a RUN-START without
+// its end reads as a crash or a hang
+function dayLog(kind, part, text, strict, always) {
+  try {
+    const now = new Date(), min = Math.floor(now.getTime() / 60000);
+    if (min !== dayLogMin) { dayLogMin = min; dayLogCount = 0; }
+    if (++dayLogCount > DAYLOG_PER_MIN && !always) return;
+    // shortcut: no lock between two open tabs (read, add, write back): at the same moment one tab can lose the
+    // other's line; a lock (navigator.locks) when the BootBay helper collects the lines and this matters
+    let q; try { q = JSON.parse(localStorage.getItem(DAYLOG_KEY) || "[]"); } catch (e) { q = []; } // a damaged queue starts again
+    const cut = ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() - (DAYLOG_DAYS - 1)));
+    q = (Array.isArray(q) ? q : []).filter((x) => x && typeof x.d === "string" && x.d >= cut);
+    q.push({ d: ymd(now), t: now.toTimeString().slice(0, 8), k: kind, p: part, x: logClean(text, strict) });
+    localStorage.setItem(DAYLOG_KEY, JSON.stringify(q.slice(-DAYLOG_MAX)));
+  } catch (e) { /* a log write that fails is skipped; it never stops the page */ }
+}
+// One run of a main task: RUN-START (+ PROMISE), then end(ok, text) writes RUN-END with the seconds (+ BROKEN).
+// A run that a click started (within 1 second) and that fails also writes CLICK-MISS "<button>" gave an error, even
+// when it fails much later (a load or a download). The text of a failure comes from outside (LM Studio, Hugging Face,
+// the engine), so it is cleaned strictly: quoted text in it keeps only its length.
+function dayRun(part, text, promise) {
+  const id = Math.random().toString(36).slice(2, 8).padEnd(6, "0"), t0 = performance.now();
+  const byClick = lastClick && t0 - lastClick.t < 1000 ? lastClick.label : "";
+  dayLog("RUN-START", part, `run ${id} | ${text}`);
+  if (promise) dayLog("PROMISE", part, `run ${id} | ${promise}`);
+  let done = false;
+  return {
+    end(ok, more) {
+      if (done) return; done = true;
+      dayLog("RUN-END", part, `run ${id} | ${ok ? "OK" : "FAILED"} after ${Math.round((performance.now() - t0) / 1000)} s${more ? " | " + more : ""}`, !ok, true);
+      if (!ok && promise) dayLog("BROKEN", part, `run ${id} | promise not kept: ${promise}`, false, true);
+      if (!ok && byClick) dayLog("CLICK-MISS", "Page", `"${byClick}" gave an error (run ${id})`, false, true);
+    },
+  };
+}
+// CLICK-MISS: a grey button, a button that gave an error (its run failed, or an error came within 2 seconds of the
+// click), or the same button 5 times in 3 seconds. A normal click that works is not written.
+// The label never holds typed text: from the first quote on it is cut ("Search Hugging Face for "…"").
+let lastClick = null;
+function btnLabel(b) {
+  const raw = b.getAttribute("aria-label") || b.textContent || b.id || b.tagName;
+  return raw.replace(/\s+/g, " ").replace(/["“”].*$/, "\"…\"").trim().slice(0, 50);
+}
+// shortcut: an error of a background job (a download, the daily update check) within 2 seconds of a click is also
+// put on that button; a run started by the click (dayRun) names its own button exactly.
+function clickMissAfterError() {
+  if (lastClick && performance.now() - lastClick.t < 2000 && !lastClick.missed) { lastClick.missed = true; dayLog("CLICK-MISS", "Page", `"${lastClick.label}" gave an error`); }
+}
+document.addEventListener("pointerdown", (e) => {
+  const b = e.target && e.target.closest && e.target.closest("button, [role=button]");
+  if (e.button === 0 && b && (b.disabled || b.getAttribute("aria-disabled") === "true")) dayLog("CLICK-MISS", "Page", `grey button "${btnLabel(b)}"${b.title ? " (" + b.title + ")" : ""}`);
+}, true);
+document.addEventListener("click", (e) => {
+  const b = e.target && e.target.closest && e.target.closest("button, [role=button]");
+  if (!b) return;
+  const label = btnLabel(b), now = performance.now();
+  if (lastClick && lastClick.label === label && now - lastClick.first < 3000) {
+    if (++lastClick.n === 5) dayLog("CLICK-MISS", "Page", `"${label}" clicked 5 times in 3 seconds`);
+    lastClick.t = now; lastClick.missed = false;
+  } else lastClick = { label, t: now, first: now, n: 1 };
+}, true);
+addEventListener("error", (e) => {
+  if (e.target && e.target !== window) return; // a picture or script that did not load is not a script error
+  // Chrome's harmless note when a ResizeObserver changes the layout again (the rows window does), and a script
+  // error of another origin without any detail: neither is a fault of the page
+  if (/^ResizeObserver loop/.test(e.message || "") || (e.message === "Script error." && !e.filename)) return;
+  dayLog("ERROR", "Page", `${e.message} at ${String(e.filename || "").split(/[\\/]/).pop()}:${e.lineno}:${e.colno}`, true);
+  clickMissAfterError();
+});
+addEventListener("unhandledrejection", (e) => {
+  const r = e.reason;
+  // the whole text is cleaned (a quote over several lines stays one quote); logClean cuts it to 300 characters
+  dayLog("ERROR", "Page", "unhandled promise: " + String((r && (r.stack || r.message)) || r), true);
+  clickMissAfterError();
+});
 let toastTimer = 0;
 // With a window open (such as the token window), the message goes inside it: on the page it would sit behind the
 // window's dark backdrop, and a screen reader does not read the page behind an open window.
@@ -1836,9 +1948,14 @@ async function copyText(text, what) {
     document.body.appendChild(ta); ta.select(); try { ok = document.execCommand("copy"); } catch (e2) { ok = false; } ta.remove();
   }
   toast(ok ? what + " copied." : "Copy did not work. Select the text and press Ctrl+C.");
+  if (ok) dayLog("ACTION", "Copy", `${what} copied (${String(text).length} characters)`);
+  else { dayLog("WARN", "Copy", `copy did not work: ${what}`); clickMissAfterError(); }
 }
-function saveFile(name, blob) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
-function banner(text, kind) { const b = $("statusBanner"); if (!text) { b.hidden = true; return; } b.hidden = false; b.className = "status-banner " + (kind || "busy"); b.textContent = text; }
+function saveFile(name, blob) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); dayLog("ACTION", "Save", `saved ${name} (${blob.size.toLocaleString("en")} bytes)`); }
+function banner(text, kind) {
+  const b = $("statusBanner"); if (!text) { b.hidden = true; return; } b.hidden = false; b.className = "status-banner " + (kind || "busy"); b.textContent = text;
+  if (kind === "err") { dayLog("ERROR", "Page", text, true); clickMissAfterError(); }
+}
 
 /* ===================== Engine (Web Worker) ===================== */
 let worker = null, callId = 0;
@@ -2071,8 +2188,10 @@ async function recompute() {
     state.detail.clear();
     clearTimeout(state.bannerT); banner("");
     state.lastMs = Math.round(performance.now() - t0);
+    state.calcErr = "";
     renderList();
   } catch (e) {
+    state.calcErr = e.message || String(e); // for the day log of the first open
     clearTimeout(state.bannerT);
     banner("The engine could not calculate: " + e.message, "err");
   }
@@ -3402,6 +3521,7 @@ async function runLmsLoad() {
   // A new attempt: the notes about earlier changes are read now.
   j.updated = false; j.changed = false;
   j.phase = "busy"; j.step = "Asking LM Studio which models are loaded…"; renderLmsLoad();
+  const run = dayRun("LM Studio", `load ${p.name} with context ${p.body.context_length}${unloadOthers ? ", unload the others" : ""}`, "the model is loaded in LM Studio with the chosen settings");
   try {
     await checkLms();
     if (!state.lms.online) throw new Error("LM Studio's server is not reachable at 127.0.0.1:1234.");
@@ -3413,6 +3533,7 @@ async function runLmsLoad() {
     const shown = j.shown ? [...j.shown.self, ...(unloadOthers ? j.shown.others : [])] : [];
     if (ids.some((id) => !shown.includes(id))) {
       j.phase = "ask"; j.changed = true; j.shown = lmsLoadedIds(p.key);
+      run.end(true, "not loaded yet: the loaded models changed, so the window asks again");
       renderLmsLoad(); renderView(); renderDetail();
       return;
     }
@@ -3420,9 +3541,11 @@ async function runLmsLoad() {
     j.step = `Loading ${p.name} with context ${p.body.context_length.toLocaleString("en")}…`; renderLmsLoad();
     j.result = await lmsPost("/api/v1/models/load", p.body);
     j.phase = "done";
+    run.end(true);
     toast(`Loaded ${p.name} in LM Studio.`);
   } catch (e) {
     j.phase = "error"; j.error = e.message;
+    run.end(false, e.message);
   }
   await checkLms();
   renderLmsLoad(); renderView(); renderDetail();
@@ -3818,6 +3941,7 @@ async function fetchNewModels() {
   state.liveBusy = true; state.liveResult = null;
   const log = (t) => { state.liveLog = t; renderCatalogDlg(); };
   const warn = [];
+  const run = dayRun("Catalog", "fetch new models from Hugging Face", "the model list gets the newest trending and most downloaded models");
   try {
     const urls = await call("updateUrls");
     log(`Asking Hugging Face for ${urls.length} lists (trending and most downloaded)…`);
@@ -3833,8 +3957,10 @@ async function fetchNewModels() {
     await applyLive();
     state.liveResult = { checked: entries.length, known: r.known, added: r.added, skipped: r.skipped, later: r.later, warn };
     toast(r.added.length ? `${r.added.length} new models added.` : "No new models this time.");
+    run.end(true, `${entries.length} checked, ${r.added.length} added${warn.length ? `, ${warn.length} lists failed: ${warn[0]}` : ""}`);
   } catch (e) {
     state.liveResult = { error: e.message, warn };
+    run.end(false, e.message);
   } finally {
     state.liveBusy = false; state.liveLog = ""; renderCatalogDlg();
   }
@@ -4708,6 +4834,7 @@ async function measureSpeed(id) {
   if (state.lmsLoad && state.lmsLoad.phase === "busy") { toast("Wait until LM Studio has loaded the model."); return; }
   measState.busy = id; measState.error = null; measState.step = "Asking LM Studio which models are loaded…";
   renderView(); renderDetail();
+  const run = dayRun("Measure", `measure the speed of ${id}`, "a speed in tokens per second is measured");
   try {
     // Measure never loads a model: it asks LM Studio which models are loaded before each request, because a
     // chat request for a model that is not loaded makes LM Studio load it with its defaults.
@@ -4730,7 +4857,8 @@ async function measureSpeed(id) {
     measStore[id] = { tps, ttft: Number(s.time_to_first_token_seconds || 0), out, t: Date.now(), ctx: x.loadedCtx || 0, mtp: x.mtp, name: x.name, est };
     safeSet("localStorage", MEAS_KEY, JSON.stringify(measStore));
     toast(`Measured ${x.name}: ${fmtT(tps)} tok/s${est ? ` (estimated ${fmtT(est.lo)}–${fmtT(est.hi)})` : ""}.`);
-  } catch (e) { measState.error = { id, msg: e.message }; }
+    run.end(true, `${fmtT(tps)} tok/s, ${out} tokens`);
+  } catch (e) { measState.error = { id, msg: e.message }; run.end(false, e.message); }
   finally { measState.busy = null; renderView(); renderDetail(); }
 }
 // The factor for this PC from the measurements (GPU only, at least 32 tokens written, MTP off: speculative
@@ -5308,6 +5436,7 @@ async function dlFresh(job) {
 async function dlRunNow(job) {
   const d = state.dl;
   d.active = job; job.ctl = new AbortController(); job.error = ""; job.note = ""; job.rename = ""; job.speed = 0;
+  const run = dayRun("Download", `${job.repo} ${job.path}`, "the file is complete and its SHA-256 (or size) matches Hugging Face");
   try {
     if (!(await dlFolder(false))) throw new Error("The folder needs your permission again. Press Resume.");
     const [pub, name] = job.repo.split("/");
@@ -5422,6 +5551,9 @@ async function dlRunNow(job) {
     else { job.status = "failed"; job.error = String((e && e.message) || e); if (job.ctl) job.ctl.abort(); }
   } finally {
     job.speed = 0; d.active = null;
+    // Paused or removed by the user is not a broken promise: the run ended as asked.
+    const stopped = job.status === "paused" || job.status === "removed" || job.removing;
+    run.end(job.status === "done" || stopped, stopped ? "stopped by the user (" + (job.removing ? "removed" : job.status) + ")" : job.status + (job.error ? ": " + job.error : job.note ? ": " + job.note : ""));
     if (job.removing) await dlRemoveParts(job); // Remove was pressed while it ran
     if (job.status !== "removed" && !job.removing) dlSave(job);
     dlRefresh(true); renderDetail(); dlNext();
@@ -6011,7 +6143,7 @@ function renderAbout() {
     <dt>Rust libraries</dt><dd>The engine also contains Rust crates (MIT, Apache-2.0 and similar licences). ${b.notices ? `<button class="btn small" id="btnNotices">Show the licences</button>` : "This local build has no list inside; see THIRD-PARTY-NOTICES.txt with each release."}</dd>
     <dt>Measured speeds</dt><dd>llmfit's own community results (MIT). llmfit's cache of results from localmaxxing.com is left out: their terms give no licence for the data. Your own measurements (My models → Measure) stay in this browser.</dd>
     <dt>Models</dt><dd>Never included. Each model keeps its own licence; some are gated.</dd>
-    <dt>Privacy</dt><dd>No tracking and no account. The page talks only to Hugging Face and to LM Studio on 127.0.0.1. Hugging Face (huggingface.co, and its download servers for files): when you open a model (gated check, file list, the GGUF header, config.json), check a link, fetch new models or download a file, and by itself in My models (the base models for Similar, the daily update check). Your token, when you set one, goes only to Hugging Face.</dd>
+    <dt>Privacy</dt><dd>No tracking and no account. The page talks only to Hugging Face and to LM Studio on 127.0.0.1. Hugging Face (huggingface.co, and its download servers for files): when you open a model (gated check, file list, the GGUF header, config.json), check a link, fetch new models or download a file, and by itself in My models (the base models for Similar, the daily update check). Your token, when you set one, goes only to Hugging Face. A small day log stays in this browser (7 days, at most 400 lines) for the log check of the BootBay USB disk: the page's own errors, clicks that did not work out, and its main tasks (open, load, measure, fetch, download) with their result. It never holds what you type or paste, your token, your user folder, network paths or home addresses.</dd>
     <dt>Licence</dt><dd>TensorTailor: MIT License. No warranty. <button class="btn small" id="btnLicTexts">Show the licence texts</button></dd></dl>
     <pre class="block" id="aboutLicText" hidden></pre>`;
 }
@@ -6417,6 +6549,7 @@ function wire() {
   document.querySelectorAll("[data-helpcap]").forEach((s) => { s.outerHTML = s.dataset.helpcap === "vision-off" ? visionOffIcon() + visionOffTag() : capIcon(s.dataset.helpcap); });
   fillHwInputs(); renderUseCases(); renderToken(); renderUsable(); wire(); renderDetail();
   checkLms(); dlLoad();
+  const engineRun = dayRun("Engine", `TensorTailor ${pageVersion()} opens: start the engine and read the model list`, "the model list is ready to use");
   try {
     const t0 = performance.now();
     banner("Unpacking the engine…", "busy");
@@ -6452,10 +6585,15 @@ function wire() {
     state.ready = true;
     state.bootMs = Math.round(performance.now() - t0);
     await recompute();
+    // recompute() catches its own error (red banner, state.calcErr): then the promise is not kept. A newer recompute
+    // (LM Studio's models, a click) can overtake the first one; that is no failure.
+    if (!state.calcErr) engineRun.end(true, `${state.catalog.length.toLocaleString("en")} models, ready after ${(state.bootMs / 1000).toFixed(1)} s`);
+    else engineRun.end(false, "the engine started, but the first calculation failed: " + state.calcErr);
     ensureLmsLinks();
     openFromHash();
     addEventListener("hashchange", openFromHash);
   } catch (e) {
+    engineRun.end(false, e.message);
     banner("The engine could not start: " + e.message, "err");
   }
 })();

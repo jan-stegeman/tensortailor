@@ -3,6 +3,18 @@
 All notable changes to TensorTailor are written down here, newest first. Each block is one day, labelled with its date;
 a day with a release names it. The commits are in backticks at the end of each line.
 
+## [Unreleased] - 2026-12-14
+
+- **Day log** for the log check of the BootBay USB disk (house style `app-logs.md`): the page keeps its own errors
+  (a catch-all for script errors and unhandled promises), clicks that did not work out (a grey button, a button that
+  gave an error, the same button 5 times in 3 seconds) and its main tasks (open, Load in LM Studio, Measure, fetch
+  new models, download) as RUN-START / PROMISE / RUN-END / BROKEN lines, plus Copy and Save as ACTION. The lines wait
+  in this browser (`tt-daylog`: 7 days, at most 400 lines, at most 60 a minute) until the BootBay helper collects
+  them. Never what you type or paste, a token, the user folder, network paths or home addresses. About → Privacy
+  and the README say so. When the browser's storage is full, the day log is dropped first, so your own data still
+  saves. New test `tools/test-daylog.json` (with fake secrets); the test runner gets a `click` step, a real mouse
+  click (a grey button gets no click event from a real click, only from code).
+
 ## [2026.12.08] - 2026-12-08
 
 Released as v2026.12.08 (started by hand: the Tuesday schedule had not started by 17:56 UTC+1), built from `121cf5b`

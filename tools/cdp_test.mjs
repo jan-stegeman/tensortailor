@@ -2,7 +2,8 @@
 // messages and errors, waits for a JS condition, runs optional steps, and saves
 // a screenshot. A step may have "js" (run it), "log", "wait" (ms) and "shot"
 // (save a screenshot to that path after the wait; with "clip", a CSS selector, only that element), "viewport"
-// ([width, height]) and "colorScheme" ("light" or "dark": the system setting from that step on). Usage:
+// ([width, height]), "colorScheme" ("light" or "dark": the system setting from that step on) and "click" ([x, y]: a
+// real mouse click there, before the step's js). Usage:
 //   node cdp_test.mjs <edge.exe> <url> <screenshot.png> [waitExpr] [stepsJson]
 // With the environment variable CDP_SERVE_DIR set, the folder is served on
 // http://127.0.0.1:<free port>/ and "{server}" in the url is replaced by it
@@ -91,6 +92,15 @@ for (const step of steps) {
   // "colorScheme": "light" or "dark" plays the system setting (prefers-color-scheme) from this step on.
   if (step.colorScheme === "light" || step.colorScheme === "dark") {
     await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: step.colorScheme }] });
+  }
+  // "click": [x, y] is a real (trusted) mouse click at that point of the page, before the step's js: unlike a click()
+  // from js it goes through Chrome's own rules, such as a grey (disabled) button that gets no click event.
+  if (Array.isArray(step.click) && step.click.length === 2) {
+    const [x, y] = step.click;
+    await send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+    await send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", buttons: 1, clickCount: 1 });
+    await send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", buttons: 0, clickCount: 1 });
+    await sleep(100);
   }
   const out = step.js ? await evaluate(step.js) : undefined;
   if (step.log) console.log(`[step] ${step.log}:`, typeof out === "string" ? out.slice(0, 800) : JSON.stringify(out));

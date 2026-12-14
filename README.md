@@ -157,6 +157,11 @@ file, once TensorTailor has read your models folder in My models.
   you open is checked live: the label says **gated** (token needed) or **licence** in grey (own terms, no token
   needed). The filter **No token needed** hides the gated models.
 - Your settings, fetched models and download list stay in your browser on your PC.
+- A small day log stays in your browser too (`tt-daylog`: 7 days, at most 400 lines), for the log check of the
+  BootBay USB disk: the page's own errors, clicks that did not work out (a grey button, a button that gave an error,
+  the same button 5 times in 3 seconds), and its main tasks (open, Load in LM Studio, Measure, fetch new models,
+  download) with what each must achieve and whether it did. It never holds what you type or paste, your token, your
+  user folder, network paths or home addresses. Nothing sends it anywhere yet: the BootBay helper will collect it.
 
 ## Good to know
 
