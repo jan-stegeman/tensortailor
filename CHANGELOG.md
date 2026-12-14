@@ -20,6 +20,10 @@ a day with a release names it. The commits are in backticks at the end of each l
   the door again (a restarted helper has a new key), and with several tabs open only one sends. Cleaner lines: text
   in 'single', “curly” and `backtick` quotes is hidden too (an apostrophe inside a word is no quote), a web address
   keeps only its host and port, and an error keeps its file:line:col even when its message holds an open quote.
+- **Day log, cleaner still** (note of GlyphGarage 97): a quote mark inside a web address or a file address
+  (`Anna's/x.pdf`) and an apostrophe in a user folder or a network share (`O'Brien`, `James' files`) no longer let the
+  rest show; a quote runs to its last closing mark (`'James' photo.png'` is one quote); a quote after a digit, and
+  text between ” ” or ’ ’, is hidden too.
 
 ## [2026.12.08] - 2026-12-08
 
