@@ -25,6 +25,10 @@ a day with a release names it. The commits are in backticks at the end of each l
   rest show; a quote runs to its last closing mark (`'James' photo.png'` is one quote); a quote after a digit, and
   text between ” ” or ’ ’, is hidden too. A folder with a space deeper in a network share (`Kim Smith`) is hidden
   as well.
+- **Day log, second round** (2nd note of GlyphGarage 97): a line with a backslash right before a quote mark (a
+  folder that ends in `\"`, JSON text) hides everything from its first quote, so a file name after it no longer
+  shows; brackets inside a web address (`Foo_(bar_(baz))/x.pdf`) no longer cut it early; with two tabs open that
+  wake at the same moment, only one sends the day log (it checks the lease again 50 ms later).
 
 ## [2026.12.08] - 2026-12-08
 

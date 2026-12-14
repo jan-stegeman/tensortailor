@@ -1854,8 +1854,9 @@ const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0
 // file name and :line:col of a script in a stack line (the page served over http in the tests). Inside an address a
 // ")" that does not end it (my(1)) belongs to the address (Antigravity review), and so does a quote mark that does not
 // close it (LOG_QIN).
-// A backslash-escaped quote (\" inside JSON text) does not close a quote (Antigravity review): a path that ends in \"
-// is then hidden as "cut off", never shown.
+// A backslash-escaped quote (\" inside JSON text) does not close a quote (Antigravity review). Since the 2nd note of
+// GlyphGarage 97 a line with any backslash right before a quote mark is not paired at all (LOG_BSQ): from its first
+// opening quote mark to the end it goes, so JSON text with \" and a folder that ends in \" are both hidden.
 const LOG_QUOTE = /"(?:\\[^]|[^"\\])*"|“[^”]*”|”[^”]*”|‘[^‘]*’(?![\p{L}\p{M}])|(?<![\p{L}\p{M}])’(?:[^’‘]|(?<=[\p{L}\p{M}])’)*’(?![\p{L}\p{M}])|(?<![\p{L}\p{M}])'(?:\\[^]|[^'\\]|(?<=[\p{L}\p{M}])')*'(?![\p{L}\p{M}])|`(?:\\[^]|[^`\\])*`|((?:["“”‘`]|(?<![\p{L}\p{M}])['’])[^]*$)/gu;
 // A quote mark ends a link only where it closes one: before a space, a bracket (also ] } > of JSON or HTML), another
 // quote mark or the end (maybe after . , ; : ! ?). A quote mark inside a link (Anna's/x.pdf, James'/x.pdf, pa'ss@) is
@@ -1867,7 +1868,13 @@ const LOG_QUOTE = /"(?:\\[^]|[^"\\])*"|“[^”]*”|”[^”]*”|‘[^‘]*’
 // takes the rest of the line with it, and a digit before a quote mark with no closer (a 24” screen) hides the rest of the
 // line in strict mode; change it only if such lines lose a fault that matters.
 const LOG_QM = "\"'`“”‘’", LOG_QIN = `[${LOG_QM}](?![.,;:!?]*(?:[\\s)\\]}>${LOG_QM}]|$))`;
-const LOG_URL = new RegExp(`\\b(https?):\\/\\/(?:(?:[^\\s/?#${LOG_QM}]|${LOG_QIN})*@)?(\\[[^\\]\\s]*\\]|[^/\\s:?#@)${LOG_QM}]+)(:\\d{1,5})?((?:[^\\s)${LOG_QM}]|${LOG_QIN}|\\)(?=[^\\s)${LOG_QM}]))*)`, "giu");
+// A run of ")" inside a path (Foo_(bar_(baz))/x.pdf, (bar)'s/x) belongs to it when a path character or a quote mark
+// inside the link follows the run, maybe after . , ; : ! ? (2nd note of GlyphGarage 97: the part after "))" was
+// shown); a run with only such marks after it ("(see (https://…/a))." ) ends the link (review).
+const LOG_URL = new RegExp(`\\b(https?):\\/\\/(?:(?:[^\\s/?#${LOG_QM}]|${LOG_QIN})*@)?(\\[[^\\]\\s]*\\]|[^/\\s:?#@)${LOG_QM}]+)(:\\d{1,5})?((?:[^\\s)${LOG_QM}]|${LOG_QIN}|\\)(?=\\)*(?:[.,;:!?]*[^\\s).,;:!?${LOG_QM}]|${LOG_QIN})))*)`, "giu");
+// a quote mark with a backslash right before it ("C:\…\x\" to "name"): escaped or the end of a folder? No rule can
+// tell, and a wrong guess pairs the quotes the wrong way round (2nd note of GlyphGarage 97: the name was shown)
+const LOG_BSQ = new RegExp(`\\\\[${LOG_QM}]`), LOG_OPEN = /["“”‘`]|(?<![\p{L}\p{M}])['’]/u;
 const LOG_FILE = new RegExp(`\\bfile:\\/\\/\\/?(?:[^\\s${LOG_QM}]|${LOG_QIN})*\\/`, "giu");
 function logClean(s, strict) {
   // cut early (the line keeps 300 characters anyway), so a long stack or message never makes the rules slow; a quote
@@ -1887,7 +1894,10 @@ function logClean(s, strict) {
     // character a Windows name cannot hold (: * ? " < > | /) and no "%" (the %USERPROFILE% put in above), so the text
     // after the path (at C:\..., an address, a user folder) stays
     .replace(/\\{2,}[^\\\s"<>|]+\\+[^\\"<>|]+(?:\\+[^\\/:*?"<>|%]+(?=\\))*(\\+[^\s"<>|]*)?/g, "<network path>");
-  if (strict) t = t.replace(LOG_QUOTE, (m, cut) => (cut ? `${m[0]}<text, ${m.length - 1} characters, cut off>` : `${m[0]}<text, ${m.length - 2} characters>${m[m.length - 1]}`));
+  // so then everything from the first opening quote mark to the end goes
+  const o = strict && LOG_BSQ.test(t) ? t.search(LOG_OPEN) : -1;
+  if (o >= 0) t = `${t.slice(0, o + 1)}<text, ${t.length - o - 1} characters, cut off>`;
+  else if (strict) t = t.replace(LOG_QUOTE, (m, cut) => (cut ? `${m[0]}<text, ${m.length - 1} characters, cut off>` : `${m[0]}<text, ${m.length - 2} characters>${m[m.length - 1]}`));
   return t
     .replace(/\b100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}\b/g, "<Tailscale address>")
     .replace(/\b(192\.168|10\.\d{1,3}|172\.(1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}\b/g, "<home address>")
@@ -1999,12 +2009,16 @@ const dayDoor = (() => {
   function tick() { if (door) send(); else openDoor(); }
   // a damaged lease is overwritten, and a lease further ahead than its 90 s (the clock was set back) does not count
   // (Antigravity review)
+  const other = (l, now) => !!l && l.id !== me && l.until > now && l.until <= now + 120000;
+  let wrote = false; // the last mine() could write the lease (a full storage cannot)
   function mine() {
+    wrote = false;
     try {
       let l = null; try { l = JSON.parse(localStorage.getItem(LEASE) || "null"); } catch (e) {}
       const now = Date.now();
-      if (l && l.id !== me && l.until > now && l.until <= now + 120000) return false;
+      if (other(l, now)) return false;
       localStorage.setItem(LEASE, JSON.stringify({ id: me, until: now + 90000 }));
+      wrote = true;
     } catch (e) {}
     return true;
   }
@@ -2027,16 +2041,31 @@ const dayDoor = (() => {
     if (!door || sending) return;
     let q; try { q = JSON.parse(localStorage.getItem(DAYLOG_KEY) || "[]"); } catch (e) { return; }
     if (!Array.isArray(q) || !q.length || !mine()) return;
-    const d = door, items = pack(q), ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 15000);
-    // a refused or failed send: let go of this door; the next minute reads log-door.js again
-    const lost = () => { if (door === d) door = null; };
-    sending = true;
-    // no headers: a plain text body needs no preflight
-    fetch(`http://127.0.0.1:${d.port}/api/app-log`, { method: "POST", body: JSON.stringify({ key: d.key, app: "TensorTailor", items }), credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store", redirect: "error", signal: ctl.signal })
-      .then((r) => (r.status === 200 ? r.json() : null))
-      .then((j) => { if (j && j.ok === true) take(items); else lost(); })
-      .catch(lost)
-      .finally(() => { clearTimeout(t); sending = false; });
+    const d = door, run = {};
+    sending = run;
+    // two tabs that wake in the same instant can both take the lease (read, then write: not one step): each looks
+    // again 50 ms later, and only the tab whose id is still there sends (2nd note of GlyphGarage 97). When the lease
+    // could not be written (a full storage), it is enough that no other tab holds a valid one: the send then frees
+    // space (review). run: stop() or a newer send replaced this one meanwhile.
+    // Shortcut: best effort. Chrome shares localStorage between tabs a little later, so on a very busy PC two tabs can
+    // still both send the same lines once; the day log then holds them twice, nothing is lost.
+    const ownWrite = wrote;
+    setTimeout(() => {
+      if (sending !== run) return;
+      let l = null, q2 = null;
+      try { l = JSON.parse(localStorage.getItem(LEASE) || "null"); q2 = JSON.parse(localStorage.getItem(DAYLOG_KEY) || "[]"); } catch (e) {}
+      const held = ownWrite ? !!l && l.id === me : !other(l, Date.now());
+      if (door !== d || !held || !Array.isArray(q2) || !q2.length) { sending = false; return; }
+      const items = pack(q2), ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 15000);
+      // a refused or failed send: let go of this door; the next minute reads log-door.js again
+      const lost = () => { if (door === d) door = null; };
+      // no headers: a plain text body needs no preflight
+      fetch(`http://127.0.0.1:${d.port}/api/app-log`, { method: "POST", body: JSON.stringify({ key: d.key, app: "TensorTailor", items }), credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store", redirect: "error", signal: ctl.signal })
+        .then((r) => (r.status === 200 ? r.json() : null))
+        .then((j) => { if (j && j.ok === true) take(items); else lost(); })
+        .catch(lost)
+        .finally(() => { clearTimeout(t); if (sending === run) sending = false; });
+    }, 50);
   }
   // remove exactly the sent rows (each one once); rows written meanwhile stay
   function take(items) {
