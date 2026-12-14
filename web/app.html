@@ -1830,9 +1830,7 @@ function safeSet(store, key, val) {
 // What Claude reads when the owner says "check de log files" on the BootBay stick: errors, clicks that did not work
 // out, and the main tasks (RUN-START / RUN-END with their PROMISE, BROKEN when it was not kept). A page cannot write
 // a file: the lines wait in this browser (localStorage "tt-daylog": 7 days, at most 400 lines, at most 60 a minute)
-// until the BootBay helper takes them.
-// shortcut: nothing sends the lines yet; the helper action for sister apps is built in the BootBay chat first, then
-// TensorTailor sends its queue (each item keeps its own day and time) and removes what was taken.
+// until the BootBay helper takes them through its log door (dayDoor below; each item keeps its own day and time).
 // Never in a line: what the user types or pastes, a token, the user folder, a network path, a home or Tailscale
 // address (logClean: the rules of BootBay's Protect-LogText, plus tokens and file URLs).
 const DAYLOG_KEY = "tt-daylog", DAYLOG_DAYS = 7, DAYLOG_MAX = 400, DAYLOG_TEXT = 300, DAYLOG_PER_MIN = 60;
@@ -1843,15 +1841,34 @@ const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0
 // Order matters (Antigravity review): line breaks first, so a quote over several lines is still one quote; the user
 // folder before file URLs are shortened (a file URL whose user name holds "(1)" kept the name); single and doubled
 // separators (a path inside JSON text has every backslash twice).
+// Every kind of quote counts in strict mode (note of PromptPrism 85): "double", 'single', “curly”, ‘curly single’ and
+// `backtick`; an apostrophe inside a word (LM Studio's, can't) neither opens nor closes one. A web address keeps only
+// its scheme and host (its path or ?key= may hold a name or a key). The same rules as PromptPrism's clean().
+// One pass from left to right: a closed quote, or (the last group) a quote that is never closed (the text was cut
+// off, so the rest may be typed text).
+// Known limit: a single quote is closed by the first ' that is not followed by a letter or digit, so typed text with
+// a plural possessive inside ('my models' list') shows its part after "models'". No rule can tell that ' from a
+// closing one; the error messages this page writes itself quote names, not typed sentences.
+// A web address keeps scheme, host and port; the login before the last "@" goes, and so does the path, except the
+// file name and :line:col of a script in a stack line (the page served over http in the tests). Inside an address an
+// apostrophe within a word (O'Brien) and a ")" that does not end it (my(1)) belong to the address (Antigravity review).
+// A backslash-escaped quote (\" inside JSON text) does not close a quote (Antigravity review): a path that ends in \"
+// is then hidden as "cut off", never shown.
+const LOG_QUOTE = /"(?:\\[^]|[^"\\])*"|“[^”]*”|‘[^]*?’(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])'(?:\\[^]|[^'\\]|'(?=[\p{L}\p{N}]))*'(?![\p{L}\p{N}])|`(?:\\[^]|[^`\\])*`|((?:["“‘`]|(?<![\p{L}\p{N}])')[^]*$)/gu;
 function logClean(s, strict) {
-  let t = String(s == null ? "" : s).replace(/[\r\n\t]+/g, " ");
-  // one pass from left to right: a closed quote, or a last quote that is never closed (the text was cut off)
-  if (strict) t = t.replace(/"([^"]*)("|$)/g, (m, inner, end) => (end ? `"<text, ${inner.length} characters>"` : `"<text, ${inner.length} characters, cut off>`));
+  // cut early (the line keeps 300 characters anyway), so a long stack or message never makes the rules slow; a quote
+  // cut off here is hidden as "cut off"
+  let t = String(s == null ? "" : s).slice(0, 4000).replace(/[\r\n\t]+/g, " ");
+  if (strict) t = t.replace(LOG_QUOTE, (m, cut) => (cut ? `${m[0]}<text, ${m.length - 1} characters, cut off>` : `${m[0]}<text, ${m.length - 2} characters>${m[m.length - 1]}`));
   return t
     .replace(/\bhf_[A-Za-z0-9]{6,}/g, "<token>")
     .replace(/\bBearer\s+\S+/gi, "Bearer <token>")
+    .replace(/\b(https?):\/\/(?:(?:[^\s/?#"'`“”‘’]|'(?=[\p{L}\p{N}]))*@)?(\[[^\]\s]*\]|[^/\s:?#@)"'`“”‘’]+)(:\d{1,5})?((?:[^\s)"'`“”‘’]|'(?=[\p{L}\p{N}])|\)(?=[^\s)"'`“”‘’]))*)/giu, (u, sch, h, port, rest) => {
+      const at = /^[^?#]*\/([\w.-]+\.(?:html|m?js)(?::\d+){1,2})$/.exec(rest);
+      return `${sch}://${h.startsWith("[") ? "<address>" : h}${port || ""}${at ? "/…/" + at[1] : ""}`;
+    })
     .replace(/\b[A-Z]:[\\/]+Users[\\/]+[^\\/"']+/gi, "%USERPROFILE%")
-    .replace(/\bfile:\/\/\/?[^\s"']*\//gi, "")
+    .replace(/\bfile:\/\/\/?[^\s"'`“”‘’]*\//gi, "")
     .replace(/\\{2,}[^\\\s"'<>|]+\\+[^\\"'<>|]+(\\+[^\s"'<>|]*)?/g, "<network path>")
     .replace(/\b100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}\b/g, "<Tailscale address>")
     .replace(/\b(192\.168|10\.\d{1,3}|172\.(1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}\b/g, "<home address>")
@@ -1864,8 +1881,8 @@ function dayLog(kind, part, text, strict, always) {
     const now = new Date(), min = Math.floor(now.getTime() / 60000);
     if (min !== dayLogMin) { dayLogMin = min; dayLogCount = 0; }
     if (++dayLogCount > DAYLOG_PER_MIN && !always) return;
-    // shortcut: no lock between two open tabs (read, add, write back): at the same moment one tab can lose the
-    // other's line; a lock (navigator.locks) when the BootBay helper collects the lines and this matters
+    // shortcut: no lock between two open tabs (read, add, write back): when two tabs write in the same instant, one
+    // line can be lost. navigator.locks cannot help: a file:// page has an opaque origin. Only one tab sends (dayDoor).
     let q; try { q = JSON.parse(localStorage.getItem(DAYLOG_KEY) || "[]"); } catch (e) { q = []; } // a damaged queue starts again
     const cut = ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() - (DAYLOG_DAYS - 1)));
     q = (Array.isArray(q) ? q : []).filter((x) => x && typeof x.d === "string" && x.d >= cut);
@@ -1923,15 +1940,116 @@ addEventListener("error", (e) => {
   // Chrome's harmless note when a ResizeObserver changes the layout again (the rows window does), and a script
   // error of another origin without any detail: neither is a fault of the page
   if (/^ResizeObserver loop/.test(e.message || "") || (e.message === "Script error." && !e.filename)) return;
-  dayLog("ERROR", "Page", `${e.message} at ${String(e.filename || "").split(/[\\/]/).pop()}:${e.lineno}:${e.colno}`, true);
+  // only the message is cleaned strictly: a quote that is never closed in it must not hide the place of the fault
+  dayLog("ERROR", "Page", `${logClean(e.message, true)} at ${String(e.filename || "").split(/[\\/]/).pop()}:${e.lineno}:${e.colno}`);
   clickMissAfterError();
 });
 addEventListener("unhandledrejection", (e) => {
   const r = e.reason;
-  // the whole text is cleaned (a quote over several lines stays one quote); logClean cuts it to 300 characters
-  dayLog("ERROR", "Page", "unhandled promise: " + String((r && (r.stack || r.message)) || r), true);
+  // the message part is cleaned strictly as a whole (a quote over several lines stays one quote); the stack lines after
+  // it ("    at ...") hold no typed text and keep their places; logClean cuts the line to 300 characters
+  // The stack is split off only AFTER the message (Antigravity review): a message may itself hold a line "  at ..."
+  // (a pasted log); a rejection without a stack is cleaned strictly as a whole.
+  const s = String((r && (r.stack || r.message)) || r), msg = r && typeof r.message === "string" ? r.message : "";
+  let i = -1;
+  if (r && typeof r.stack === "string" && msg && s.includes(msg)) {
+    const from = s.indexOf(msg) + msg.length, j = s.slice(from).search(/\n\s+at /);
+    if (j >= 0) i = from + j;
+  }
+  dayLog("ERROR", "Page", "unhandled promise: " + (i < 0 ? logClean(s, true) : logClean(s.slice(0, i), true) + " " + s.slice(i)));
   clickMissAfterError();
 });
+// The log door (BootBay house style, app-logs.md): only when this page runs from the stick
+// (<stick>\AI-Toolkit\TensorTailor\) and the stick's helper runs, <stick>\_Start\log-door.js gives a local port and a
+// key. Then the page sends its queue there at the start and at most once a minute, one send at a time. Only a 200 with
+// ok:true removes the sent rows; any other answer keeps them for the next try. Nothing goes anywhere else.
+// The helper writes log-door.js at each start with a NEW key and deletes it at its stop (review): so after a send
+// that failed, the page lets go of the door and reads the file again a minute later; while there is no door, it
+// looks once a minute too (a helper started after the page). Several open tabs share one queue: only the tab that
+// holds the lease (tt-daylog-sender, renewed at each send, 90 s) sends, so no line goes to the disk twice.
+const dayDoor = (() => {
+  const LEASE = "tt-daylog-sender", me = Math.random().toString(36).slice(2);
+  let door = null, sending = false, timer = 0;
+  function useDoor(b) {
+    if (door || !b || !Number.isInteger(b.port) || b.port < 1 || b.port > 65535 || !/^[0-9a-f]{64}$/.test(String(b.key))) return false;
+    door = { port: b.port, key: String(b.key) };
+    if (!timer) timer = setInterval(tick, 60000);
+    send();
+    return true;
+  }
+  function tick() { if (door) send(); else openDoor(); }
+  // a damaged lease is overwritten, and a lease further ahead than its 90 s (the clock was set back) does not count
+  // (Antigravity review)
+  function mine() {
+    try {
+      let l = null; try { l = JSON.parse(localStorage.getItem(LEASE) || "null"); } catch (e) {}
+      const now = Date.now();
+      if (l && l.id !== me && l.until > now && l.until <= now + 120000) return false;
+      localStorage.setItem(LEASE, JSON.stringify({ id: me, until: now + 90000 }));
+    } catch (e) {}
+    return true;
+  }
+  function letGo() {
+    try { const l = JSON.parse(localStorage.getItem(LEASE) || "null"); if (l && l.id === me) localStorage.removeItem(LEASE); } catch (e) {}
+  }
+  addEventListener("pagehide", letGo);
+  // at most 400 rows and about 150 KB per send (the helper takes up to 160 KB)
+  function pack(q) {
+    const enc = new TextEncoder(), items = [];
+    let bytes = 200;
+    for (const i of q.slice(0, 400)) {
+      const b = enc.encode(JSON.stringify(i)).length + 1;
+      if (items.length && bytes + b > 150000) break;
+      items.push(i); bytes += b;
+    }
+    return items;
+  }
+  function send() {
+    if (!door || sending) return;
+    let q; try { q = JSON.parse(localStorage.getItem(DAYLOG_KEY) || "[]"); } catch (e) { return; }
+    if (!Array.isArray(q) || !q.length || !mine()) return;
+    const d = door, items = pack(q), ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 15000);
+    // a refused or failed send: let go of this door; the next minute reads log-door.js again
+    const lost = () => { if (door === d) door = null; };
+    sending = true;
+    // no headers: a plain text body needs no preflight
+    fetch(`http://127.0.0.1:${d.port}/api/app-log`, { method: "POST", body: JSON.stringify({ key: d.key, app: "TensorTailor", items }), credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store", redirect: "error", signal: ctl.signal })
+      .then((r) => (r.status === 200 ? r.json() : null))
+      .then((j) => { if (j && j.ok === true) take(items); else lost(); })
+      .catch(lost)
+      .finally(() => { clearTimeout(t); sending = false; });
+  }
+  // remove exactly the sent rows (each one once); rows written meanwhile stay
+  function take(items) {
+    try {
+      const n = new Map();
+      for (const i of items) { const k = JSON.stringify(i); n.set(k, (n.get(k) || 0) + 1); }
+      const q = JSON.parse(localStorage.getItem(DAYLOG_KEY) || "[]");
+      const left = (Array.isArray(q) ? q : []).filter((i) => {
+        const k = JSON.stringify(i), c = n.get(k);
+        if (c) { n.set(k, c - 1); return false; }
+        return true;
+      });
+      // an empty queue is removed, not written: a remove works even when the storage is full (Antigravity review)
+      if (left.length) localStorage.setItem(DAYLOG_KEY, JSON.stringify(left)); else localStorage.removeItem(DAYLOG_KEY);
+    } catch (e) {}
+  }
+  const onStick = () => location.protocol === "file:" && !location.host && /^\/[A-Za-z]:\/AI-Toolkit\/TensorTailor\/[^/]+\.html$/i.test(decodeURIComponent(location.pathname));
+  function openDoor() {
+    try {
+      if (door || !onStick()) return;
+      if (!timer) timer = setInterval(tick, 60000);
+      const s = document.createElement("script");
+      s.src = "../../_Start/log-door.js?" + Date.now(); // the file of the helper's current start, never an old copy
+      s.onload = () => { const b = window.BB_LOG; window.BB_LOG = undefined; try { delete window.BB_LOG; } catch (e) {} s.remove(); useDoor(b); };
+      s.onerror = () => s.remove(); // no helper runs now: the next minute looks again
+      document.head.appendChild(s);
+    } catch (e) {}
+  }
+  // stop() is for the tests only
+  function stop() { clearInterval(timer); timer = 0; door = null; sending = false; letGo(); }
+  return { useDoor, pack, send, onStick, openDoor, stop };
+})();
 let toastTimer = 0;
 // With a window open (such as the token window), the message goes inside it: on the page it would sit behind the
 // window's dark backdrop, and a screen reader does not read the page behind an open window.
@@ -6143,7 +6261,7 @@ function renderAbout() {
     <dt>Rust libraries</dt><dd>The engine also contains Rust crates (MIT, Apache-2.0 and similar licences). ${b.notices ? `<button class="btn small" id="btnNotices">Show the licences</button>` : "This local build has no list inside; see THIRD-PARTY-NOTICES.txt with each release."}</dd>
     <dt>Measured speeds</dt><dd>llmfit's own community results (MIT). llmfit's cache of results from localmaxxing.com is left out: their terms give no licence for the data. Your own measurements (My models → Measure) stay in this browser.</dd>
     <dt>Models</dt><dd>Never included. Each model keeps its own licence; some are gated.</dd>
-    <dt>Privacy</dt><dd>No tracking and no account. The page talks only to Hugging Face and to LM Studio on 127.0.0.1. Hugging Face (huggingface.co, and its download servers for files): when you open a model (gated check, file list, the GGUF header, config.json), check a link, fetch new models or download a file, and by itself in My models (the base models for Similar, the daily update check). Your token, when you set one, goes only to Hugging Face. A small day log stays in this browser (7 days, at most 400 lines) for the log check of the BootBay USB disk: the page's own errors, clicks that did not work out, and its main tasks (open, load, measure, fetch, download) with their result. It never holds what you type or paste, your token, your user folder, network paths or home addresses.</dd>
+    <dt>Privacy</dt><dd>No tracking and no account. The page talks only to Hugging Face and to LM Studio on 127.0.0.1. Hugging Face (huggingface.co, and its download servers for files): when you open a model (gated check, file list, the GGUF header, config.json), check a link, fetch new models or download a file, and by itself in My models (the base models for Similar, the daily update check). Your token, when you set one, goes only to Hugging Face. A small day log stays in this browser (7 days, at most 400 lines) for the log check of the BootBay USB disk: the page's own errors, clicks that did not work out, and its main tasks (open, load, measure, fetch, download) with their result. It never holds what you type or paste, your token, your user folder, network paths or home addresses. Only when TensorTailor runs from the BootBay disk and the disk's helper runs, the page hands these lines to that helper on this PC; nothing goes to the internet.</dd>
     <dt>Licence</dt><dd>TensorTailor: MIT License. No warranty. <button class="btn small" id="btnLicTexts">Show the licence texts</button></dd></dl>
     <pre class="block" id="aboutLicText" hidden></pre>`;
 }
@@ -6548,7 +6666,7 @@ function wire() {
   document.querySelectorAll("#capChips [data-cap]").forEach((b) => b.insertAdjacentHTML("afterbegin", capIcon(b.dataset.cap)));
   document.querySelectorAll("[data-helpcap]").forEach((s) => { s.outerHTML = s.dataset.helpcap === "vision-off" ? visionOffIcon() + visionOffTag() : capIcon(s.dataset.helpcap); });
   fillHwInputs(); renderUseCases(); renderToken(); renderUsable(); wire(); renderDetail();
-  checkLms(); dlLoad();
+  checkLms(); dlLoad(); dayDoor.openDoor();
   const engineRun = dayRun("Engine", `TensorTailor ${pageVersion()} opens: start the engine and read the model list`, "the model list is ready to use");
   try {
     const t0 = performance.now();

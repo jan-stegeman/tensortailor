@@ -14,6 +14,12 @@ a day with a release names it. The commits are in backticks at the end of each l
   and the README say so. When the browser's storage is full, the day log is dropped first, so your own data still
   saves. New test `tools/test-daylog.json` (with fake secrets); the test runner gets a `click` step, a real mouse
   click (a grey button gets no click event from a real click, only from code).
+- **Day log to the BootBay disk**: when the page runs from the disk (`AI-Toolkit\TensorTailor\`) and the disk's
+  helper runs, the page sends its waiting lines to the helper on this PC (the log door, `127.0.0.1`) at the start
+  and at most once a minute; only lines the helper confirmed leave the browser. After a failed send the page reads
+  the door again (a restarted helper has a new key), and with several tabs open only one sends. Cleaner lines: text
+  in 'single', “curly” and `backtick` quotes is hidden too (an apostrophe inside a word is no quote), a web address
+  keeps only its host and port, and an error keeps its file:line:col even when its message holds an open quote.
 
 ## [2026.12.08] - 2026-12-08
 

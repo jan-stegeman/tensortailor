@@ -161,7 +161,9 @@ file, once TensorTailor has read your models folder in My models.
   BootBay USB disk: the page's own errors, clicks that did not work out (a grey button, a button that gave an error,
   the same button 5 times in 3 seconds), and its main tasks (open, Load in LM Studio, Measure, fetch new models,
   download) with what each must achieve and whether it did. It never holds what you type or paste, your token, your
-  user folder, network paths or home addresses. Nothing sends it anywhere yet: the BootBay helper will collect it.
+  user folder, network paths or home addresses; quoted text is replaced by its length, and a web address keeps only
+  its host and port. Only when TensorTailor runs from the BootBay disk and the disk's helper runs, the page hands these lines
+  to that helper on this PC (`127.0.0.1`), which writes them to the disk; nothing goes to the internet.
 
 ## Good to know
 
