@@ -3,8 +3,13 @@
 All notable changes to TensorTailor are written down here, newest first. Each block is one day, labelled with its date;
 a day with a release names it. The commits are in backticks at the end of each line.
 
-## [Unreleased] - 2026-12-14
+## [Unreleased] - 2026-12-15
 
+- **Follows the theme of the page that opened it** (house style "Follow the theme of the page that opened you",
+  2026-12-15): a link with `?theme=dark` or `?theme=light` (BootBay's Start adds it) paints the page in that theme
+  from the first frame, for that visit only; your saved choice is not changed. **Light or dark** still saves as before
+  and also takes `?theme=` out of the address, so a reload keeps the choice you just made. Any other value is ignored, and `#` links (`?theme=dark#help-memory`) still open. Help says so. New test
+  `tools/test-theme-query.json`.
 - **Day log** for the log check of the BootBay USB disk (house style `app-logs.md`): the page keeps its own errors
   (a catch-all for script errors and unhandled promises), clicks that did not work out (a grey button, a button that
   gave an error, the same button 5 times in 3 seconds) and its main tasks (open, Load in LM Studio, Measure, fetch

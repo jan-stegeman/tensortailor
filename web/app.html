@@ -5,9 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TensorTailor</title>
 <script>
-// Apply the saved light/dark choice before the page paints (no flash). The page opens dark (`data-theme="dark"` on
-// <html>, house style 2026-12-08) until the user chooses; storage can be blocked: then it stays dark.
-try { const t = localStorage.getItem("tt-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) { /* stay dark */ }
+// Light or dark before the page paints (no flash). The page opens dark (`data-theme="dark"` on <html>, house style
+// 2026-12-08) until the user chooses. First ?theme=light or ?theme=dark in the link (BootBay's Start or a sister page
+// passes its own theme; house style "Follow the theme of the page that opened you"), for this visit only and never
+// saved; otherwise the saved choice. Any other value is ignored. Storage can be blocked: then it stays dark.
+(() => {
+  let t = null;
+  try { t = new URLSearchParams(location.search).get("theme"); } catch (e) { /* no query */ }
+  if (t !== "light" && t !== "dark") { try { t = localStorage.getItem("tt-theme"); } catch (e) { t = null; } }
+  if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+})();
 </script>
 <style>
 /* ==== Tokens: all colours, shadows and fonts in one place ====
@@ -1636,7 +1643,7 @@ details.by-hand .hint { margin-top: 6px; }
       <dt>Downloads</dt><dd>Files you download (tab Files → <b>Download</b>). Choose LM Studio's models folder once; each file goes to the publisher's and repo's folder, so LM Studio sees it at once. Files come in parts, so <b>Resume</b> goes on after a crash. The SHA-256 of the parts is checked before they are joined, so a damaged download never appears in LM Studio's folder; at the end the joined file is read back from disk and checked again (<b>Check again</b> reads it once more), and only then are the parts removed. If the joined file differs, TensorTailor removes it and joins once more from the checked parts; if it differs again (a memory or disk problem on this PC), it is removed and the parts stay. <b>SHA-256 differs</b> (red bar) for a file that was already in the folder: <b>Download again</b> asks you, deletes it and downloads it anew. <b>Remove</b> during a download stops it and removes its parts. <b>Download again</b> first asks Hugging Face for the file's newest size and SHA-256 (a new version there is not called "damaged"). A download remembers the folder it went into: after <b>Change folder</b>, Resume, Check again and Download again ask you to choose that folder again. A different file with the same name is never overwritten. A vision model's projector (mmproj) is taken along, and all parts of a split model ("part 1 of 3") are downloaded together. <b>Remove from list</b> never deletes a finished model file. When a file cannot be deleted because it is in use (LM Studio has the model loaded), the message says so: eject the model in LM Studio, then try again. Two TensorTailor tabs never work on the same file: the second tab leaves it waiting and says so (press <b>Resume</b> there when the first tab is done); <b>Remove</b>, <b>Check again</b> and <b>Download again</b> also leave a file alone that another tab works on. Before it starts, a tab reads the download list again, so a file another tab finished or removed is shown as such. <b>Remove</b> waits while Check again or Download again is busy with the same file.</dd>
       <dt>Favourites ★</dt><dd>Click the star next to a model (or press <kbd>W</kbd>) to make it a favourite. <b>Only my favourites</b> (filters) shows just those. My models shows the same stars for your LM Studio models that are matched to llmfit's list; click a star there to add or remove it too.</dd>
       <dt>Token key (top right)</dt><dd>The key button left of the question mark: grey with no Hugging Face token, green with a small dot when a token is set. Click it to set, change or remove the token (only needed for gated models; it stays in this browser tab).</dd>
-      <dt>Tools (top right)</dt><dd>The button with three lines (in the open menu, the arrow keys, Home and End move between the items; Esc closes it). <b>Catalog</b>: where the list comes from, and "Fetch new models" from Hugging Face. <b>Hugging Face token: set / not set</b>: the same window as the key button (a read-only token for gated models; it stays only in this browser tab). <b>Light or dark</b> (key <kbd>T</kbd>): the page opens dark until you choose light, and it remembers your choice. <b>About and licences</b>.</dd>
+      <dt>Tools (top right)</dt><dd>The button with three lines (in the open menu, the arrow keys, Home and End move between the items; Esc closes it). <b>Catalog</b>: where the list comes from, and "Fetch new models" from Hugging Face. <b>Hugging Face token: set / not set</b>: the same window as the key button (a read-only token for gated models; it stays only in this browser tab). <b>Light or dark</b> (key <kbd>T</kbd>): the page opens dark until you choose light, and it remembers your choice. When another page opens TensorTailor with <code>?theme=dark</code> or <code>?theme=light</code> in the link (such as the Start page of the BootBay USB disk), that visit follows its theme; your own saved choice stays as it is. <b>About and licences</b>.</dd>
       <dt>Links into the page (#)</dt><dd>An address that ends in a link opens that place: <code>#m:Qwen~Qwen3-14B</code> opens the model Qwen/Qwen3-14B (the <code>~</code> stands for the <code>/</code>), <code>#help-filename</code> opens that part of Help. A model that llmfit leaves out of its ranking on this PC shows why. The link is used once: the address then loses it, so a reload keeps your own choices. BootBay's search uses these links: each release has <b>search-index.json</b> next to the page, a list of every model and every Help row that BootBay searches; <b>Open in TensorTailor</b> there opens the page at that place. A link only opens what is already in this page: it never looks up a new model on Hugging Face (an opened model then does the usual checks of the detail panel).</dd>
       <dt>Keys</dt><dd><kbd>/</kbd> search · <kbd>↑</kbd> <kbd>↓</kbd> (or <kbd>j</kbd> <kbd>k</kbd>) move · <kbd>C</kbd> select for compare · <kbd>W</kbd> favourite (star) · <kbd>T</kbd> light or dark · <kbd>?</kbd> help. With <kbd>Tab</kbd> the list is one stop: then the arrow keys move in it, <kbd>Enter</kbd> jumps to the detail panel and <kbd>Space</kbd> selects for compare (like <kbd>C</kbd>). The next <kbd>Tab</kbd> goes on to the <b>Selected:</b> strip (when you picked models) and then the detail panel. A screen reader hears the chosen row, and what C and W did.</dd>
     </dl>
@@ -6232,7 +6239,14 @@ function importHardware() {
 /* ===================== Token, theme, CSV, about ===================== */
 function renderToken() { const on = !!state.token; $("tokDot").className = "dot" + (on ? " ok" : ""); $("tokText").textContent = on ? "Hugging Face token: set" : "Hugging Face token: not set"; $("toolsDot").className = "dot"; const k = $("btnKey"); k.classList.toggle("on", on); k.title = on ? "Hugging Face token: set. Click to change or remove it." : "Hugging Face token: not set. Click to set it (needed for gated models)."; k.setAttribute("aria-label", on ? "Hugging Face token: set" : "Hugging Face token: not set"); }
 function currentTheme() { const t = document.documentElement.dataset.theme; if (t) return t; return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; }
-function toggleTheme() { const next = currentTheme() === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = next; safeSet("localStorage", "tt-theme", next); }
+function toggleTheme() {
+  const next = currentTheme() === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = next;
+  safeSet("localStorage", "tt-theme", next);
+  // A ?theme= from the link that opened the page would win again on a reload and undo this choice: it leaves the
+  // address (the rest of the query and a #link stay). A browser that does not allow this keeps it until the next visit.
+  try { const u = new URL(location.href); if (u.searchParams.has("theme")) { u.searchParams.delete("theme"); history.replaceState(history.state, "", u.pathname + u.search + u.hash); } } catch (e) { /* the address keeps it */ }
+}
 function exportCsv() {
   const head = ["model", "provider", "params_b", "best_quant", "verdict", "runs_on", "memory_gb", "tok_s_low", "tok_s_high", "usable_context", "score", "license", "runtime"];
   const q = (v) => `"${String(v).replace(/"/g, '""')}"`;
@@ -6697,8 +6711,7 @@ function wire() {
 
 /* ===================== Start ===================== */
 (async function start() {
-  const theme = safeGet("localStorage", "tt-theme");
-  if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+  // Light or dark was set by the script in <head> (the link's ?theme= first, then the saved choice).
   try { const w = JSON.parse(safeGet("localStorage", "tt-watch") || "[]"); if (Array.isArray(w)) state.watch = new Set(w); } catch (e) { /* ignore */ }
   try { const l = JSON.parse(safeGet("localStorage", "tt-lms-links") || "{}"); if (l && typeof l === "object" && !Array.isArray(l)) state.lmsLinks = l; } catch (e) { /* ignore */ }
   loadPrefs();
