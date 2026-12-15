@@ -156,7 +156,8 @@ file, once TensorTailor has read your models folder in My models.
 - The page talks only to Hugging Face and to LM Studio on your own PC (`127.0.0.1:1234`). Hugging Face
   (`huggingface.co`, and its download servers for files): when you open a model (gated check, file list, GGUF
   header, `config.json`), check a link, fetch new models or download a file, and by itself in My models (the base
-  models for Similar, the daily update check).
+  models for Similar, the daily update check) and once after an llmfit update (each model you fetched before, to
+  convert it with the new llmfit).
 - A Hugging Face token (only needed for gated models) stays in the browser tab. It is never saved in the file.
   Set it with the key button at the top right; the key turns green when a token is set.
   The page carries Hugging Face's list of gated models from its build day (fresh every weekly release), and a model
