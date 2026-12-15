@@ -1848,64 +1848,118 @@ const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0
 // Order matters (Antigravity review): line breaks first, so a quote over several lines is still one quote; the user
 // folder before file URLs are shortened (a file URL whose user name holds "(1)" kept the name); single and doubled
 // separators (a path inside JSON text has every backslash twice).
-// Every kind of quote counts in strict mode (note of PromptPrism 85): "double", 'single', “curly”, ‘curly single’ and
-// `backtick`; an apostrophe inside a word (LM Studio's, can't) neither opens nor closes one. A web address keeps only
-// its scheme and host (its path or ?key= may hold a name or a key). The same rules as PromptPrism's clean().
-// One pass from left to right: a closed quote, or (the last group) a quote that is never closed (the text was cut
-// off, so the rest may be typed text).
-// An apostrophe right after a letter (AI's, can't, users', James', also after an accent written as two characters)
-// opens no quote and ends none early: a quote runs to its LAST closing mark before the next opening mark, so
-// 'James' photo.png' and ‘James’ photo.png’ are one quote each (note of GlyphGarage 97). After a digit a quote mark
-// opens a quote (item1'secret'). The same rules as GlyphGarage's clean(), plus ” and ’ used as opening marks.
-// A web address keeps scheme, host and port; the login before the last "@" goes, and so does the path, except the
-// file name and :line:col of a script in a stack line (the page served over http in the tests). Inside an address a
-// ")" that does not end it (my(1)) belongs to the address (Antigravity review), and so does a quote mark that does not
-// close it (LOG_QIN).
-// A backslash-escaped quote (\" inside JSON text) does not close a quote (Antigravity review). Since the 2nd note of
-// GlyphGarage 97 a line with any backslash right before a quote mark is not paired at all (LOG_BSQ): from its first
-// opening quote mark to the end it goes, so JSON text with \" and a folder that ends in \" are both hidden.
-const LOG_QUOTE = /"(?:\\[^]|[^"\\])*"|“[^”]*”|”[^”]*”|‘[^‘]*’(?![\p{L}\p{M}])|(?<![\p{L}\p{M}])’(?:[^’‘]|(?<=[\p{L}\p{M}])’)*’(?![\p{L}\p{M}])|(?<![\p{L}\p{M}])'(?:\\[^]|[^'\\]|(?<=[\p{L}\p{M}])')*'(?![\p{L}\p{M}])|`(?:\\[^]|[^`\\])*`|((?:["“”‘`]|(?<![\p{L}\p{M}])['’])[^]*$)/gu;
-// A quote mark ends a link only where it closes one: before a space, a bracket (also ] } > of JSON or HTML), another
-// quote mark or the end (maybe after . , ; : ! ?). A quote mark inside a link (Anna's/x.pdf, James'/x.pdf, pa'ss@) is
-// part of it (note of GlyphGarage 97: the rest of the link was shown).
-// In strict mode the links and paths are cleaned BEFORE the quotes (review): a quote inside a path
-// (v1'secret'/name.pdf, \\nas\'Team' share\x) is then part of the path; the other way round the text put in for the
-// quote held a space and split the path, so its rest was shown.
-// Shortcut, on purpose: hiding too much never leaks. A user folder or share in single quotes ('…\Anne' (missing))
-// takes the rest of the line with it, and a digit before a quote mark with no closer (a 24” screen) hides the rest of the
-// line in strict mode; change it only if such lines lose a fault that matters.
-const LOG_QM = "\"'`“”‘’", LOG_QIN = `[${LOG_QM}](?![.,;:!?]*(?:[\\s)\\]}>${LOG_QM}]|$))`;
-// A run of ")" inside a path (Foo_(bar_(baz))/x.pdf, (bar)'s/x) belongs to it when a path character or a quote mark
-// inside the link follows the run, maybe after . , ; : ! ? (2nd note of GlyphGarage 97: the part after "))" was
-// shown); a run with only such marks after it ("(see (https://…/a))." ) ends the link (review).
-const LOG_URL = new RegExp(`\\b(https?):\\/\\/(?:(?:[^\\s/?#${LOG_QM}]|${LOG_QIN})*@)?(\\[[^\\]\\s]*\\]|[^/\\s:?#@)${LOG_QM}]+)(:\\d{1,5})?((?:[^\\s)${LOG_QM}]|${LOG_QIN}|\\)(?=\\)*(?:[.,;:!?]*[^\\s).,;:!?${LOG_QM}]|${LOG_QIN})))*)`, "giu");
+// The quote marks (Antigravity reviews of PromptPrism 85 and 86): LOG_DQ pair either way round (" ` “ ” „ ‟ « » ‹ ›
+// 「 」 『 』 and the wide ＂), LOG_SQ are the single ones (' ‘ ’ ‚ ＇). An apostrophe right after a letter (AI's, can't,
+// users', LM Studio's) opens no quote, and one before a letter (O'Brien, 'my) closes none.
+const LOG_DQ = "\"`“”„‟«»‹›「」『』＂", LOG_SQ = "'‘’‚＇", LOG_QM = LOG_DQ + LOG_SQ, LOG_QA = new RegExp(`[${LOG_QM}]`);
+// In strict mode ONE quote runs from the first opening mark of the line to its last closing mark (Antigravity reviews
+// of PromptPrism 85 and 86): the quotes and the words between them go together ('querySelector' on 'Document': '#id';
+// 'a' in "users' words"; "Fix "x" is not valid JSON …"), since a mark after a digit or a sign, or inside another quote,
+// cannot tell an opening one from a closing one. Chrome's reason after the last quote stays. An opening mark: a double
+// one, ‘ or ‚, or a single one that follows no letter, also with the letters of a text type right before it (Python's
+// b'…' f'…' r'…' u'…', SQL's N'…' E'…' X'…', t'…'). A quote that is never closed (the text was cut off), or an opening
+// mark after the last closing one, takes the rest of the line (it may be typed text).
+// Shortcut, on purpose: hiding too much never leaks. A digit before a quote mark with no closer (a 24” screen) hides
+// the rest of the line; change it only if such lines lose a fault that matters.
+const LOG_OQ = new RegExp(`[${LOG_DQ}‘‚]|(?<![\\p{L}\\p{M}])(?:[bfrutnex]{1,2})?[${LOG_SQ}]`, "iu");
+const LOG_CQ = new RegExp(`[${LOG_DQ}]|[${LOG_SQ}](?![\\p{L}\\p{M}])`, "gu");
+function logQuotes(t) {
+  const o = LOG_OQ.exec(t);
+  if (!o) return t;
+  const from = o.index + o[0].length;
+  let c = -1, m;
+  LOG_CQ.lastIndex = from;
+  while ((m = LOG_CQ.exec(t))) c = m.index;
+  // a last mark with a space before it and a word right after it opens a quote ("a" is not valid JSON "my words): the
+  // text after it was never closed (5th Antigravity review of PromptPrism 86)
+  if (c > from && /\s/.test(t[c - 1]) && /[^\s.,;:!?)\]}]/.test(t[c + 1] || " ")) c = -1;
+  if (c < 0) return `${t.slice(0, from)}<text, ${t.length - from} characters, cut off>`;
+  const after = t.slice(c + 1), a = LOG_OQ.exec(after), at = a ? a.index + a[0].length : 0;
+  return `${t.slice(0, from)}<text, ${c - from} characters>${t[c]}${a ? `${after.slice(0, at)}<text, ${after.length - at} characters, cut off>` : after}`;
+}
+// A quote mark inside a file URL that does not close it (Anna's/x.pdf) belongs to it (note of GlyphGarage 97).
+const LOG_QIN = `[${LOG_QM}](?![.,;:!?]*(?:[\\s)\\]}>${LOG_QM}]|$))`;
+// Links (Antigravity reviews of PromptPrism 85 and 86). A link runs to a space, a double quote mark, < or >: a quote
+// mark eaten with the link would pair the quotes the wrong way round. A web address keeps scheme, host and port, and
+// only when the host is a plain name (or [an address], shown as <address>) and the address is more than its host and
+// login (secret"pass@host stops right behind "secret"); the login before the last "@" goes, and so does the path,
+// except the file name and :line:col of a script in a stack line (the page served over http in the tests). Any other
+// link (ws://, a host with \ ( , or a quote in it) is <link>. A ")" that closes no "(" inside the link and has only
+// marks after it ends the link ("(see https://…/a)."); my(1)/x.pdf and Foo_(bar_(baz))/x.pdf are one link each.
+// In strict mode a link with a quote mark in it (Anna's/x.pdf, pa'ss@, a link right before 'typed words') may have
+// eaten an opening quote, and one that stops at a double quote mark, < or > with more text right behind it
+// (?q="a"&user=, a)"pass@, <alice@…>) may go on there: the rest of the line goes (LOG_REST marks where). So do data:,
+// blob:, mailto: and the like, whose payload may hold spaces and < > (data:text/plain,my words).
+// The page's own lines (not strict) keep their quotes: there a quote mark that does not close the link (LOG_QIN) is
+// part of it, so 'https://huggingface.co/x' keeps its closing quote and a/"x"/y.pdf goes with the path.
+const LOG_LINK = new RegExp(`\\b(?!file:)([a-z][a-z0-9+.-]{1,15}):\\/\\/[^\\s<>${LOG_DQ}]*`, "giu");
+const LOG_LINK_OWN = new RegExp(`\\b(?!file:)([a-z][a-z0-9+.-]{1,15}):\\/\\/(?:[^\\s<>${LOG_QM}]|${LOG_QIN})*`, "giu");
+const LOG_PAYLOAD = /\b(?:blob|data|filesystem|mailto|tel|sms|smsto|geo|wifi|bitcoin|otpauth|otpauth-migration):(?=\S)/i;
+const LOG_REST = "\uE000", LOG_HOST = /^([\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)*\.?|\[[0-9a-f:.]*\])(:\d{1,5})?$/iu;
+function logLinks(t, strict) {
+  return t.replace(strict ? LOG_LINK : LOG_LINK_OWN, (u, sch, at, all) => {
+    let e = u.length;
+    for (let i = 0, d = 0; i < u.length; i++) {
+      if (u[i] === "(") d++;
+      // (a ")" right before a double quote mark is no bracket around the link: alice.secret)"pass@host)
+      else if (u[i] === ")" && --d < 0 && /^[).,;:!?]*$/.test(u.slice(i + 1)) && !LOG_DQ.includes(all[at + u.length] || "\n")) { e = i; break; }
+    }
+    // stop: the link ended at a double quote mark, < or > (not at a space or the end of the line)
+    const link = u.slice(0, e), next = all[at + u.length] || "", stop = !!next && !/\s/.test(next), a = link.slice(sch.length + 3);
+    const auth = a.split(/[/?#\\]/)[0], path = a.slice(auth.length), h = /^https?$/i.test(sch) && LOG_HOST.exec(auth.slice(auth.lastIndexOf("@") + 1));
+    const st = h && /^[^?#]*\/([\w.-]+\.(?:html|m?js)(?::\d+){1,2})$/.exec(path);
+    const out = !h || (strict && !path && stop && e === u.length) ? "<link>" : `${sch}://${h[1].startsWith("[") ? "<address>" : h[1]}${h[2] || ""}${st ? "/…/" + st[1] : ""}`;
+    const rest = strict && (LOG_QA.test(link) || (stop && !/^(?:\s|$)/.test(all.slice(at + u.length + 1))));
+    return out + u.slice(e) + (rest ? LOG_REST : "");
+  });
+}
 // a quote mark with a backslash right before it ("C:\…\x\" to "name"): escaped or the end of a folder? No rule can
 // tell, and a wrong guess pairs the quotes the wrong way round (2nd note of GlyphGarage 97: the name was shown)
-const LOG_BSQ = new RegExp(`\\\\[${LOG_QM}]`), LOG_OPEN = /["“”‘`]|(?<![\p{L}\p{M}])['’]/u;
-const LOG_FILE = new RegExp(`\\bfile:\\/\\/\\/?(?:[^\\s${LOG_QM}]|${LOG_QIN})*\\/`, "giu");
+const LOG_BSQ = new RegExp(`\\\\[${LOG_QM}]`);
+// The path rules never take the LOG_REST mark () with them: the cut must still happen (review: a user folder
+// right before data:… took the mark, and the payload was shown).
+const LOG_FILE = new RegExp(`\\bfile:\\/\\/\\/?(?:[^\\s\\uE000${LOG_QM}]|${LOG_QIN})*\\/`, "giu");
+// a rooted path counts after the start, a space, a bracket, = , or a quote mark ("1 / 2" and km/h stay)
+const LOG_ROOT = `(?<![^\\s(\\[{=,${LOG_QM}])`;
+const LOG_POSIX_HOME = new RegExp(`${LOG_ROOT}\\/(?:home|Users)\\/[^\\/"<>|\\uE000]+`, "g");
+const LOG_SLASH_SHARE = new RegExp(`${LOG_ROOT}\\/\\/[^\\s\\/"<>|\\uE000]+\\/+[^\\/"<>|\\uE000]+(?:\\/+[^\\/:*?"<>|%\\uE000]+(?=\\/))*(\\/+[^\\s"<>|\\uE000]*)?`, "g");
 function logClean(s, strict) {
   // cut early (the line keeps 300 characters anyway), so a long stack or message never makes the rules slow; a quote
   // cut off here is hidden as "cut off"
-  let t = String(s == null ? "" : s).slice(0, 4000).replace(/[\r\n\t]+/g, " ")
+  let t = String(s == null ? "" : s).slice(0, 4000).replace(/[\r\n\t]+/g, " ").replace(/\uE000/g, "")
     .replace(/\bhf_[A-Za-z0-9]{6,}/g, "<token>")
-    .replace(/\bBearer\s+\S+/gi, "Bearer <token>")
-    .replace(LOG_URL, (u, sch, h, port, rest) => {
-      const at = /^[^?#]*\/([\w.-]+\.(?:html|m?js)(?::\d+){1,2})$/.exec(rest);
-      return `${sch}://${h.startsWith("[") ? "<address>" : h}${port || ""}${at ? "/…/" + at[1] : ""}`;
-    })
+    .replace(/\bBearer\s+\S+/gi, "Bearer <token>");
+  t = logLinks(t, strict);
+  const p = strict ? t.search(LOG_PAYLOAD) : -1;
+  if (p >= 0) t = `${t.slice(0, p)}${LOG_REST}${t.slice(p)}`;
+  t = t
     // a user folder or a share may hold an apostrophe (Anne O'Brien, James' files): it is part of the name (note of
     // GlyphGarage 97: the part after it was shown)
-    .replace(/\b[A-Z]:[\\/]+Users[\\/]+[^\\/"]+/gi, "%USERPROFILE%")
-    .replace(LOG_FILE, "")
+    .replace(/\b[A-Z]:[\\/]+Users[\\/]+[^\\/"]+/gi, "%USERPROFILE%")
+    // the user folder of Linux (under home) or macOS (under Users; a name such as Jan 'Bob' Smith): its name goes, the
+    // path below it stays
+    .replace(LOG_POSIX_HOME, "~")
+    // a file URL with a quote mark in it may have eaten an opening quote: in strict mode the rest of the line goes
+    .replace(LOG_FILE, (f) => (strict && LOG_QA.test(f) ? LOG_REST : ""))
     // a folder deeper in a share may hold a space (Kim Smith): such a part counts when a "\" follows it and it holds no
     // character a Windows name cannot hold (: * ? " < > | /) and no "%" (the %USERPROFILE% put in above), so the text
     // after the path (at C:\..., an address, a user folder) stays
-    .replace(/\\{2,}[^\\\s"<>|]+\\+[^\\"<>|]+(?:\\+[^\\/:*?"<>|%]+(?=\\))*(\\+[^\s"<>|]*)?/g, "<network path>");
-  // so then everything from the first opening quote mark to the end goes
-  const o = strict && LOG_BSQ.test(t) ? t.search(LOG_OPEN) : -1;
-  if (o >= 0) t = `${t.slice(0, o + 1)}<text, ${t.length - o - 1} characters, cut off>`;
-  else if (strict) t = t.replace(LOG_QUOTE, (m, cut) => (cut ? `${m[0]}<text, ${m.length - 1} characters, cut off>` : `${m[0]}<text, ${m.length - 2} characters>${m[m.length - 1]}`));
+    .replace(/\\{2,}[^\\\s"<>|]+\\+[^\\"<>|]+(?:\\+[^\\/:*?"<>|%]+(?=\\))*(\\+[^\s"<>|]*)?/g, "<network path>")
+    // the same with forward slashes (//nas/Umbrel Share/x.txt)
+    .replace(LOG_SLASH_SHARE, "<network path>");
+  if (strict) {
+    // A rule above took the rest of the line (maybe with the closing mark of a quote), or a quote mark has a backslash
+    // right before it: everything from the first opening quote mark (or from that point) to the end goes.
+    const r = t.indexOf(LOG_REST), q = LOG_OQ.exec(t);
+    if (r >= 0 || (q && LOG_BSQ.test(t))) {
+      const at = q && (r < 0 || q.index < r) ? q.index + q[0].length : r, rest = t.slice(at).split(LOG_REST).join("");
+      t = t.slice(0, at) + (rest || at !== r ? `<text, ${rest.length} characters, cut off>` : "");
+    } else t = logQuotes(t);
+  }
   return t
+    // an e-mail address (also with accents, at localhost or an IP address), before the address rules; the part after
+    // the @ ends in letters, so llmfit@0.4.2 and Qwen3@Q4_K_M.gguf stay (review)
+    .replace(/[\p{L}\p{N}._%+-]+@(?:(?:[\p{L}\p{N}-]+\.)+\p{L}{2,}(?![\p{L}\p{N}])|localhost\b|\d{1,3}(?:\.\d{1,3}){3}\b|\[[0-9a-f:.]+\])/giu, "<email>")
     .replace(/\b100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}\b/g, "<Tailscale address>")
     .replace(/\b(192\.168|10\.\d{1,3}|172\.(1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}\b/g, "<home address>")
     .trim().slice(0, DAYLOG_TEXT);
@@ -6323,7 +6377,7 @@ function renderAbout() {
     <dt>Rust libraries</dt><dd>The engine also contains Rust crates (MIT, Apache-2.0 and similar licences). ${b.notices ? `<button class="btn small" id="btnNotices">Show the licences</button>` : "This local build has no list inside; see THIRD-PARTY-NOTICES.txt with each release."}</dd>
     <dt>Measured speeds</dt><dd>llmfit's own community results (MIT). llmfit's cache of results from localmaxxing.com is left out: their terms give no licence for the data. Your own measurements (My models → Measure) stay in this browser.</dd>
     <dt>Models</dt><dd>Never included. Each model keeps its own licence; some are gated.</dd>
-    <dt>Privacy</dt><dd>No tracking and no account. The page talks only to Hugging Face and to LM Studio on 127.0.0.1. Hugging Face (huggingface.co, and its download servers for files): when you open a model (gated check, file list, the GGUF header, config.json), check a link, fetch new models or download a file, and by itself in My models (the base models for Similar, the daily update check). Your token, when you set one, goes only to Hugging Face. A small day log stays in this browser (7 days, at most 400 lines) for the log check of the BootBay USB disk: the page's own errors, clicks that did not work out, and its main tasks (open, load, measure, fetch, download) with their result. It never holds what you type or paste, your token, your user folder, network paths or home addresses. Only when TensorTailor runs from the BootBay disk and the disk's helper runs, the page hands these lines to that helper on this PC; nothing goes to the internet.</dd>
+    <dt>Privacy</dt><dd>No tracking and no account. The page talks only to Hugging Face and to LM Studio on 127.0.0.1. Hugging Face (huggingface.co, and its download servers for files): when you open a model (gated check, file list, the GGUF header, config.json), check a link, fetch new models or download a file, and by itself in My models (the base models for Similar, the daily update check). Your token, when you set one, goes only to Hugging Face. A small day log stays in this browser (7 days, at most 400 lines) for the log check of the BootBay USB disk: the page's own errors, clicks that did not work out, and its main tasks (open, load, measure, fetch, download) with their result. It never holds what you type or paste, your token, your user folder, network paths, e-mail addresses or home addresses. Only when TensorTailor runs from the BootBay disk and the disk's helper runs, the page hands these lines to that helper on this PC; nothing goes to the internet.</dd>
     <dt>Licence</dt><dd>TensorTailor: MIT License. No warranty. <button class="btn small" id="btnLicTexts">Show the licence texts</button></dd></dl>
     <pre class="block" id="aboutLicText" hidden></pre>`;
 }

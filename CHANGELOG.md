@@ -8,8 +8,21 @@ a day with a release names it. The commits are in backticks at the end of each l
 - **Follows the theme of the page that opened it** (house style "Follow the theme of the page that opened you",
   2026-12-15): a link with `?theme=dark` or `?theme=light` (BootBay's Start adds it) paints the page in that theme
   from the first frame, for that visit only; your saved choice is not changed. **Light or dark** still saves as before
-  and also takes `?theme=` out of the address, so a reload keeps the choice you just made. Any other value is ignored, and `#` links (`?theme=dark#help-memory`) still open. Help says so. New test
-  `tools/test-theme-query.json`.
+  and also takes `?theme=` out of the address, so a reload keeps the choice you just made. Any other value is
+  ignored, and `#` links (`?theme=dark#help-memory`) still open. Help says so. New test `tools/test-theme-query.json`
+  (`1f3628d`).
+- **Day log, third round** (Antigravity reviews of PromptPrism 85 and 86, checked against TensorTailor's own rules):
+  in an error from an unknown source, one quote now runs from the first opening quote mark to the last closing one,
+  so quotes that pair the wrong way round ('querySelector' on 'Document': '#…'; 'a' in "users' …") show nothing;
+  „ « » ‹ › ‚ count as quote marks, and b'…', N'…' and t'…' open a quote; a web address ends at a double quote mark,
+  < or >, keeps its host only when that is a plain name, and one with a quote mark in it (or one that stops at a quote
+  with more text right behind it) takes the rest of the line, as data:, blob: and mailto: links do; the user folder
+  name in /home/… and /Users/… goes (the path below it stays, as on Windows), a //nas/share path is hidden like
+  \\nas\share, and e-mail addresses are hidden. Regular expression and BigInt texts need no rule: TensorTailor never
+  makes one from typed text. README and About → Privacy say so. New step in `tools/test-daylog.json`.
+
+## [Unreleased] - 2026-12-14
+
 - **Day log** for the log check of the BootBay USB disk (house style `app-logs.md`): the page keeps its own errors
   (a catch-all for script errors and unhandled promises), clicks that did not work out (a grey button, a button that
   gave an error, the same button 5 times in 3 seconds) and its main tasks (open, Load in LM Studio, Measure, fetch
