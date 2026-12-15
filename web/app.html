@@ -1870,9 +1870,10 @@ function logQuotes(t) {
   let c = -1, m;
   LOG_CQ.lastIndex = from;
   while ((m = LOG_CQ.exec(t))) c = m.index;
-  // a last mark with a space before it and a word right after it opens a quote ("a" is not valid JSON "my words): the
-  // text after it was never closed (5th Antigravity review of PromptPrism 86)
-  if (c > from && /\s/.test(t[c - 1]) && /[^\s.,;:!?)\]}]/.test(t[c + 1] || " ")) c = -1;
+  // a last mark with a space before it opens a quote ("a" is not valid JSON "my words, or "field": ' my words): the text
+  // after it was never closed (5th Antigravity review of PromptPrism 86; note of GlyphGarage 98: also with a space after it).
+  // Shortcut, on purpose: a quote that ends in a space ("hello " is not valid JSON) then loses Chrome's reason too.
+  if (c > from && /\s/.test(t[c - 1])) c = -1;
   if (c < 0) return `${t.slice(0, from)}<text, ${t.length - from} characters, cut off>`;
   const after = t.slice(c + 1), a = LOG_OQ.exec(after), at = a ? a.index + a[0].length : 0;
   return `${t.slice(0, from)}<text, ${c - from} characters>${t[c]}${a ? `${after.slice(0, at)}<text, ${after.length - at} characters, cut off>` : after}`;
@@ -1902,14 +1903,18 @@ function logLinks(t, strict) {
     for (let i = 0, d = 0; i < u.length; i++) {
       if (u[i] === "(") d++;
       // (a ")" right before a double quote mark is no bracket around the link: alice.secret)"pass@host)
-      else if (u[i] === ")" && --d < 0 && /^[).,;:!?]*$/.test(u.slice(i + 1)) && !LOG_DQ.includes(all[at + u.length] || "\n")) { e = i; break; }
+      // nor right before < or > (note of GlyphGarage 98: alice.secret)<pass@host, also inside brackets)
+      else if (u[i] === ")" && --d < 0 && /^[).,;:!?]*$/.test(u.slice(i + 1)) && !(LOG_DQ + "<>").includes(all[at + u.length] || "\n")) { e = i; break; }
     }
     // stop: the link ended at a double quote mark, < or > (not at a space or the end of the line)
     const link = u.slice(0, e), next = all[at + u.length] || "", stop = !!next && !/\s/.test(next), a = link.slice(sch.length + 3);
     const auth = a.split(/[/?#\\]/)[0], path = a.slice(auth.length), h = /^https?$/i.test(sch) && LOG_HOST.exec(auth.slice(auth.lastIndexOf("@") + 1));
     const st = h && /^[^?#]*\/([\w.-]+\.(?:html|m?js)(?::\d+){1,2})$/.exec(path);
     const out = !h || (strict && !path && stop && e === u.length) ? "<link>" : `${sch}://${h[1].startsWith("[") ? "<address>" : h[1]}${h[2] || ""}${st ? "/…/" + st[1] : ""}`;
-    const rest = strict && (LOG_QA.test(link) || (stop && !/^(?:\s|$)/.test(all.slice(at + u.length + 1))));
+    // a "<" never closes a link (?q=a< my words), and a path of another kind of link may hold spaces (smb://nas/My Share/x)
+    // (note of GlyphGarage 98). Shortcut, on purpose: the words after a chrome-extension:// or ws:// path go too.
+    const rest = strict && (LOG_QA.test(link) || (stop && (next === "<" || !/^(?:\s|$)/.test(all.slice(at + u.length + 1))))
+      || (!/^https?$/i.test(sch) && /[/?#\\]/.test(a)));
     return out + u.slice(e) + (rest ? LOG_REST : "");
   });
 }
@@ -1919,9 +1924,12 @@ const LOG_BSQ = new RegExp(`\\\\[${LOG_QM}]`);
 // The path rules never take the LOG_REST mark () with them: the cut must still happen (review: a user folder
 // right before data:… took the mark, and the payload was shown).
 const LOG_FILE = new RegExp(`\\bfile:\\/\\/\\/?(?:[^\\s\\uE000${LOG_QM}]|${LOG_QIN})*\\/`, "giu");
-// a rooted path counts after the start, a space, a bracket, = , or a quote mark ("1 / 2" and km/h stay)
-const LOG_ROOT = `(?<![^\\s(\\[{=,${LOG_QM}])`;
-const LOG_POSIX_HOME = new RegExp(`${LOG_ROOT}\\/(?:home|Users)\\/[^\\/"<>|\\uE000]+`, "g");
+// a rooted path counts after the start, a space, a bracket, = , < or a quote mark ("1 / 2" and km/h stay); a user folder
+// also after ":" (path:/home/…, file:/Users/…) and with more than one slash (///home/…) (note of GlyphGarage 98). A share
+// does not count after ":": the stack line https://host/…/app.js keeps its form.
+const LOG_ROOT = `(?<![^\\s(\\[{=,<${LOG_QM}])`;
+// (not after a drive letter: a folder named home on drive D: is no user folder)
+const LOG_POSIX_HOME = new RegExp(`(?<![^\\s(\\[{=,:<${LOG_QM}])(?<!(?:^|[^A-Za-z0-9])[A-Za-z]:)\\/+(?:home|Users)\\/[^\\/"<>|\\uE000]+`, "g");
 const LOG_SLASH_SHARE = new RegExp(`${LOG_ROOT}\\/\\/[^\\s\\/"<>|\\uE000]+\\/+[^\\/"<>|\\uE000]+(?:\\/+[^\\/:*?"<>|%\\uE000]+(?=\\/))*(\\/+[^\\s"<>|\\uE000]*)?`, "g");
 function logClean(s, strict) {
   // cut early (the line keeps 300 characters anyway), so a long stack or message never makes the rules slow; a quote
@@ -1960,8 +1968,10 @@ function logClean(s, strict) {
     // an e-mail address (also with accents, at localhost or an IP address), before the address rules; the part after
     // the @ ends in letters, so llmfit@0.4.2 and Qwen3@Q4_K_M.gguf stay (review)
     .replace(/[\p{L}\p{N}._%+-]+@(?:(?:[\p{L}\p{N}-]+\.)+\p{L}{2,}(?![\p{L}\p{N}])|localhost\b|\d{1,3}(?:\.\d{1,3}){3}\b|\[[0-9a-f:.]+\])/giu, "<email>")
-    .replace(/\b100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}\b/g, "<Tailscale address>")
-    .replace(/\b(192\.168|10\.\d{1,3}|172\.(1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}\b/g, "<home address>")
+    // not \b: an address glued to "_" (host_192.168.1.7_lan) has no word border (note of GlyphGarage 98)
+    // (only a digit, or a digit and a dot, right before it counts as a longer number: an address after "..." goes too)
+    .replace(/(?<!\d|\d\.)100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}(?!\d)/g, "<Tailscale address>")
+    .replace(/(?<!\d|\d\.)(192\.168|10\.\d{1,3}|172\.(1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}(?!\d)/g, "<home address>")
     .trim().slice(0, DAYLOG_TEXT);
 }
 // always: the end of a run (RUN-END, BROKEN, its CLICK-MISS) gets in past the limit of a minute: a RUN-START without
@@ -2118,8 +2128,9 @@ const dayDoor = (() => {
       const held = ownWrite ? !!l && l.id === me : !other(l, Date.now());
       if (door !== d || !held || !Array.isArray(q2) || !q2.length) { sending = false; return; }
       const items = pack(q2), ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 15000);
-      // a refused or failed send: let go of this door; the next minute reads log-door.js again
-      const lost = () => { if (door === d) door = null; };
+      // a refused or failed send: let go of this door and of the lease (another tab with a fresh door need not wait 90 s,
+      // note of GlyphGarage 98); the next minute reads log-door.js again
+      const lost = () => { if (door === d) { door = null; letGo(); } };
       // no headers: a plain text body needs no preflight
       fetch(`http://127.0.0.1:${d.port}/api/app-log`, { method: "POST", body: JSON.stringify({ key: d.key, app: "TensorTailor", items }), credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store", redirect: "error", signal: ctl.signal })
         .then((r) => (r.status === 200 ? r.json() : null))

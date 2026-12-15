@@ -5,6 +5,15 @@ a day with a release names it. The commits are in backticks at the end of each l
 
 ## [Unreleased] - 2026-12-15
 
+- **Day log, fourth round** (note of GlyphGarage 98, an Antigravity review of its port, checked against TensorTailor's
+  own rules): in an error from an unknown source, a last quote mark with a space before it now opens a quote, also
+  with a space after it (`"field": ' my words`); a ")" right before < or > ends a link only when "(" opened right before
+  it, so `https://alice.secret)<pass@host` keeps no host; a "<" after a link always hides the rest of the line; an
+  smb://, ftp:// or other non-web link with a path hides the rest (a share name may hold a space). In every line, a
+  user folder also goes after ":" or "<" and with more slashes (`path:/home/…`, `file:/Users/…`, `</home/…>`,
+  `///home/…`), a share after "<", and a home or Tailscale address glued to "_" or right after "...". A send that
+  fails now also lets go of the sender lease, so another open tab with a fresh door need not wait 90 seconds. New steps
+  in `tools/test-daylog.json`.
 - **Fetched models follow an llmfit update.** llmfit throws its update cache away when a new version converts
   models differently (v1.1.26 rounds parameter counts and reads more for GGUF-only repos), so `llmfit update` fetches
   them again. TensorTailor kept its fetched rows as an older llmfit made them. Now each fetched row remembers the
