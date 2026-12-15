@@ -5,7 +5,18 @@ a day with a release names it. The commits are in backticks at the end of each l
 
 ## [Unreleased] - 2026-12-15
 
-- **The engine follows llmfit v1.1.26** (was v1.1.22). Since v1.1.23 llmfit converts a Hugging Face entry with its
+- **Fetched models follow an llmfit update.** llmfit throws its update cache away when a new version converts
+  models differently (v1.1.26 rounds parameter counts and reads more for GGUF-only repos), so `llmfit update` fetches
+  them again. TensorTailor kept its fetched rows as an older llmfit made them. Now each fetched row remembers the
+  llmfit version that converted it; after the page opens, rows of an older version (or without one) are fetched from Hugging Face once
+  more and converted by this llmfit, 3 at a time, in the background. Without internet (or when Hugging Face is busy)
+  the old rows stay and the next opening tries again; a repo that is gone keeps its row and is tried again the next day.
+  An older page (a stick with an older build) leaves rows of a newer llmfit alone. Rows made from LM Studio's own data,
+  and rows an LM Studio model links to (filled from the header of your own file), stay as they are. Rows this engine could not read ("Kept, not readable")
+  are tried the same way. Help and README say so. New test `tools/test-live-refresh.json`; `test-store-safety` gives
+  its stored rows this llmfit version, so it asks Hugging Face nothing. `tools/run-all-tests.ps1` no longer counts a
+  passing step that prints the word FAILED (`test-daylog`) as a failure.
+- **The engine follows llmfit v1.1.26** (was v1.1.22) (`a04bc18`). Since v1.1.23 llmfit converts a Hugging Face entry with its
   network fetchers passed in (`catalog_model_from_hf_with`) and keeps its list as catalog rows with a pipeline tag, so
   `engine/tools/patch-llmfit.sh` no longer splits llmfit's code: "Fetch new models" and pasted links call llmfit's own
   conversion with the `config.json` the page fetched, and the extra models are merged as catalog rows the way llmfit

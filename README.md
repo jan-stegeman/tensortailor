@@ -114,9 +114,13 @@ newest models in between:
 
 TensorTailor then does what `llmfit update` does: it asks Hugging Face for the trending and most downloaded models
 and converts the new ones with llmfit's own code. The window says how many were added and lists them; click a name to
-open it. Fetched models get the label **live** and stay in your browser, also when you open a newer release. The
-filter **Popular (10,000+ downloads)** can hide them, because most are new. A model that is not trending: type its
-name in the search box and click **Search Hugging Face for "…"**, or paste its link and press Enter.
+open it. Fetched models get the label **live** and stay in your browser, also when you open a newer release. When
+that release has a newer llmfit, the page fetches each of them once more after it opens and converts it with that
+llmfit, as `llmfit update` does after an update; without internet the old row stays and the next opening tries again.
+Models made from LM Studio's own data, and fetched models that a model in your LM Studio is linked to (they carry facts
+from the header of your own file), stay as they are. The filter **Popular (10,000+ downloads)** can hide fetched
+models, because most are new. A model that is not trending: type its name in the search box and click **Search
+Hugging Face for "…"**, or paste its link and press Enter.
 
 <img alt="The Model catalog window after Fetch new models: the number of models added and their names" src="docs/screenshots/catalog-light.png" width="560">
 

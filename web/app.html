@@ -1619,7 +1619,7 @@ details.by-hand .hint { margin-top: 6px; }
     <h3 id="help-update">Updating the model list</h3>
     <dl>
       <dt>Where the list comes from</dt><dd>The page carries llmfit's model list from the day it was built. <b>Tools (☰) → Catalog</b> shows its llmfit version and how many models it has. Every week a new release of TensorTailor comes out with a fresh list (Releases page on GitHub). In between, you can add the newest models yourself, as below.</dd>
-      <dt>Fetch new models</dt><dd>1. Click <b>Tools</b>, the button with three lines (☰) at the top right. 2. Click the first item, <b>Catalog</b> (under Data, with "fetch new" at its right). 3. In the window <b>Model catalog</b>, click <b>Fetch new models</b> at the bottom right. TensorTailor then does what <code>llmfit update</code> does: it asks Hugging Face for the trending and most downloaded models and converts the new ones with llmfit's own code. This can take a minute. The window then says how many models were added and lists them; click a name to open it. They get the label <span class="chip live">live</span> and stay in this browser, also when you open a newer tensortailor.html.</dd>
+      <dt>Fetch new models</dt><dd>1. Click <b>Tools</b>, the button with three lines (☰) at the top right. 2. Click the first item, <b>Catalog</b> (under Data, with "fetch new" at its right). 3. In the window <b>Model catalog</b>, click <b>Fetch new models</b> at the bottom right. TensorTailor then does what <code>llmfit update</code> does: it asks Hugging Face for the trending and most downloaded models and converts the new ones with llmfit's own code. This can take a minute. The window then says how many models were added and lists them; click a name to open it. They get the label <span class="chip live">live</span> and stay in this browser, also when you open a newer tensortailor.html. When that newer page has a newer llmfit, it fetches each of them once more from Hugging Face after it opens and converts it with that llmfit, as <code>llmfit update</code> does after an update. Without internet the old row stays, and the next opening tries again. Models made from LM Studio's own data, and fetched models that a model in your LM Studio is linked to (they carry facts from the header of your own file), stay as they are.</dd>
       <dt>Don't see a new model?</dt><dd>Most fetched models are new, so the filter <b>Popular (10,000+ downloads)</b> can hide them: switch it off, or search for the name. A model that is not trending is not fetched: type its name in the search box and click <b>Search Hugging Face for "…"</b> under it, or paste its Hugging Face link (or the exact name, such as <code>Qwen/Qwen4-35B-A3B</code>) and press <kbd>Enter</kbd>: TensorTailor then checks it live (the same as the button <b>Check live</b>).</dd>
       <dt>Mixture of experts in a GGUF repo</dt><dd>A repo with only GGUF files (for example <code>unsloth/…-35B-A3B-GGUF</code>) has no config.json, and TensorTailor does not yet give llmfit's conversion the base model's config.json or a GGUF header, so the conversion cannot see its experts and counts it as one dense model, with a far lower speed. When you open such a model, TensorTailor reads the header of one of its GGUF files once. If the header names experts, the model becomes a mixture of experts (<span class="chip moe">MoE</span>), counted with llmfit's own formula, and the list and the detail panel show the new speed. Point at <b>live from Hugging Face</b> in the detail panel to see where the experts come from. A model from your LM Studio that is not in llmfit's list (label <b>from LM Studio</b>, or fetched for it) gets its experts the same way from the header of your own file, once TensorTailor has read your models folder (My models); My models then names it under the list.</dd>
       <dt>Remove fetched models</dt><dd>In the same window: <b>Remove fetched models</b> removes every fetched model from this browser and frees its storage space; your settings stay. While LM Studio runs, the models in it that llmfit's list does not have are added again by themselves.</dd>
@@ -4100,6 +4100,8 @@ function addLive(model, entry) {
   state.live.models = state.live.models.filter((m) => m.name !== model.name).concat([model]);
   const ggufOnly = !!(entry.gguf && !entry.safetensors), old = state.live.meta[model.name];
   state.live.meta[model.name] = { downloads: entry.downloads || 0, likes: entry.likes || 0, langs: model.languages || [], at: new Date().toISOString().slice(0, 10),
+    // The llmfit version that converted the row (refreshOldLive converts it again after an llmfit update).
+    ref: state.info.llmfit_ref,
     // A GGUF-only repo has no config.json: the MTP check reads the GGUF header instead (no 404 requests).
     ...(ggufOnly ? { ggufOnly: true } : {}),
     // The experts its GGUF header named before (moeFromHeader): a row fetched again keeps them.
@@ -4107,7 +4109,70 @@ function addLive(model, entry) {
   moeFromHeader(model.name);
   setGated(model.name, entry.gated);
 }
-function liveReady() {
+// After an update that converts models differently, llmfit throws its update cache away (update.rs CACHE_VERSION),
+// so `llmfit update` fetches and converts those models again. The page keeps its fetched rows (an LM Studio model or a
+// link may use them), so instead each row that an older llmfit converted (or that does not say which one) is fetched
+// from Hugging Face once more and converted by this one: in the background after the page opens, 3 at a time. The page
+// cannot see llmfit's CACHE_VERSION, so every newer llmfit counts; an older page (a stick with an older build) leaves
+// newer rows alone. Offline, a busy Hugging Face (429) or another network fault stops the round: the old rows stay and
+// the next opening tries again. A repo that is gone, gated or private keeps its old row and is tried again the next
+// day. A row llmfit no longer lists, or that comes back under another name, keeps its old row and is not fetched again
+// by this version. Not fetched again: rows made from LM Studio's own data (src "lms", not llmfit's conversion) and rows
+// an LM Studio model links to (filled from the user's own GGUF header by enrichLmsRows, which a new row would lose).
+// Rows this engine could not read ("held") are tried the same way.
+// "v1.1.26" -> [1, 1, 26]; anything else -> null (counts as older than every version).
+const llmfitVer = (r) => { const m = /^v?(\d+)\.(\d+)\.(\d+)$/.exec(String(r || "")); return m ? m.slice(1).map(Number) : null; };
+function llmfitOlder(a, b) {
+  const x = llmfitVer(a), y = llmfitVer(b);
+  if (!y) return false;
+  if (!x) return true;
+  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i];
+  return false;
+}
+let liveRefreshStarted = false;
+async function refreshOldLive() {
+  if (liveRefreshStarted || !state.info.live || navigator.onLine === false) return;
+  const L = state.live, ref = state.info.llmfit_ref, today = new Date().toISOString().slice(0, 10);
+  const linked = new Set(Object.values(state.lmsLinks || {}));
+  const names = [...new Set(L.models.concat(L.held || []).map((m) => m && m.name))].filter((n) => {
+    const x = L.meta[n] || {};
+    return typeof n === "string" && /^[\w.-]+\/[\w.-]+$/.test(n) && !lmsMade(n) && !linked.has(n) && x.gone !== today && llmfitOlder(x.ref, ref);
+  });
+  if (!names.length) return;
+  liveRefreshStarted = true;
+  const run = dayRun("Catalog", `convert ${names.length} fetched models again with llmfit ${ref}`, "the fetched models are converted by this llmfit version, or tried again at the next opening");
+  // Still the same store with this row in it (not removed, merged or cleared meanwhile).
+  const has = (n) => state.live === L && (L.models.some((m) => m.name === n) || (L.held || []).some((m) => m && m.name === n));
+  let done = 0, gone = 0, kept = 0, stop = null;
+  try {
+    const fields = await hubFields();
+    await inPool(names, 3, async (name) => {
+      if (state.live !== L) return; // removed or replaced meanwhile: ask Hugging Face nothing more
+      let e;
+      try { e = await hfJson(`https://huggingface.co/api/models/${name}?${fields}`); }
+      catch (err) {
+        if (!/answered (404|410)|gated or private/.test(err.message)) throw err;
+        if (has(name)) L.meta[name] = { ...(L.meta[name] || {}), gone: today };
+        gone++; return;
+      }
+      const config = await hfConfigText(e);
+      let model = null;
+      try { model = await call("mapHf", JSON.stringify(e), config); } catch (err) { model = null; }
+      if (!has(name)) return;
+      if (!model || model.name !== name) { L.meta[name] = { ...(L.meta[name] || {}), ref }; kept++; return; }
+      const at = (L.meta[name] || {}).at;
+      L.held = (L.held || []).filter((m) => !m || m.name !== name);
+      addLive(model, e);
+      if (at) L.meta[name].at = at;
+      done++;
+    });
+  } catch (err) { stop = err; }
+  try {
+    if (state.live === L && (done || kept || gone)) { saveLiveStore(); if (done || kept) await applyLive(); }
+  } catch (err) { run.end(false, `${done} converted again, then the list could not be read again: ${err.message}`); return; }
+  run.end(true, (stop ? `stopped early (${stop.message}), the rest is tried at the next opening: ` : "") + `${done} of ${names.length} converted again`
+    + (kept ? `, ${kept} kept as they were` : "") + (gone ? `, ${gone} not found on Hugging Face (tried again tomorrow)` : ""));
+}function liveReady() {
   if (!state.ready) return false;
   if (!state.info.live) { toast("This build cannot fetch models live. Get a newer tensortailor.html from the Releases page."); return false; }
   return true;
@@ -6823,6 +6888,7 @@ function wire() {
     if (!state.calcErr) engineRun.end(true, `${state.catalog.length.toLocaleString("en")} models, ready after ${(state.bootMs / 1000).toFixed(1)} s`);
     else engineRun.end(false, "the engine started, but the first calculation failed: " + state.calcErr);
     ensureLmsLinks();
+    refreshOldLive(); // not awaited: it ends its own day-log run; anything unexpected reaches the catch-all
     openFromHash();
     addEventListener("hashchange", openFromHash);
   } catch (e) {
