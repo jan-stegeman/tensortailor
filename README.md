@@ -100,7 +100,7 @@ The version is at the top left, under the name TensorTailor, followed by the ver
 `v2026.11.17` (a second release on one day: `v2026.11.17-2`); a newer release has a later date, so compare it with the
 newest one on the [Releases](https://github.com/jan-stegeman/tensortailor/releases) page. Any other build, such as
 one made on a PC or by the check on every push, says `dev build` and the commit it was built from, for example
-`dev build a78c1bd · llmfit v1.1.22`. **About and licences** (in the Tools menu, the button with three lines at the
+`dev build a78c1bd · llmfit v1.1.26`. **About and licences** (in the Tools menu, the button with three lines at the
 top right) shows the version, the llmfit version, the build date and the commit.
 
 ### Update the model list
@@ -120,9 +120,11 @@ name in the search box and click **Search Hugging Face for "…"**, or paste its
 
 <img alt="The Model catalog window after Fetch new models: the number of models added and their names" src="docs/screenshots/catalog-light.png" width="560">
 
-A repo with only GGUF files (such as `unsloth/…-35B-A3B-GGUF`) has no `config.json`, so llmfit's conversion counts a
-mixture of experts in it as one dense model. When you open such a model, TensorTailor reads the header of one of its
-GGUF files once and, when it names experts, counts the model as a mixture of experts with llmfit's own formula. A
+A repo with only GGUF files (such as `unsloth/…-35B-A3B-GGUF`) has no `config.json`. Since v1.1.23, `llmfit update`
+then reads the experts from the base model's `config.json` or a GGUF header; TensorTailor does not pass those to
+llmfit's conversion yet, so a fetched row counts a mixture of experts in it as one dense model. When you open such a
+model, TensorTailor reads the header of one of its GGUF files once and, when it names experts, counts the model as a
+mixture of experts with llmfit's own formula. A
 model from your LM Studio that llmfit's list does not have gets its experts the same way from the header of your own
 file, once TensorTailor has read your models folder in My models.
 
@@ -190,8 +192,8 @@ file, once TensorTailor has read your models folder in My models.
 ### How it is made
 
 - **Engine:** llmfit-core, compiled to WebAssembly (`engine/`). Two small changes for the browser only:
-  the clock in the recency bonus, and llmfit's update code split so the page can fetch from Hugging Face itself
-  and then use llmfit's own conversion (`engine/tools/patch-llmfit.sh`). One data change: llmfit's cache of
+  the clock in the recency bonus, and a few small public functions so the page can fetch from Hugging Face itself
+  and then call llmfit's own conversion (`engine/tools/patch-llmfit.sh`). One data change: llmfit's cache of
   benchmark results from localmaxxing.com is left out (`engine/tools/strip-benchmark-cache.sh`), because their
   terms give no licence for the data; llmfit's own community results (MIT) stay in. And one small addition:
   for the about 4,900 models in llmfit's list without layer data, the engine fills in the KV cache values from a
@@ -267,7 +269,7 @@ use made-up demo data.
 | Path | What it is |
 | --- | --- |
 | `engine/` | Rust crate that wraps llmfit-core and builds it to WebAssembly |
-| `engine/tools/patch-llmfit.sh` | The two small browser changes to llmfit-core (clock, and the update code split) |
+| `engine/tools/patch-llmfit.sh` | The two small browser changes to llmfit-core (clock, and public functions for the live conversion) |
 | `engine/tools/strip-benchmark-cache.sh` | Leaves llmfit's localmaxxing.com benchmark cache out (browser copy and golden copy) |
 | `engine/tools/hf-fixtures.json` | 13 fixed Hugging Face models: the live conversion must be the same natively and in WebAssembly |
 | `engine/about.toml`, `engine/about.hbs` | cargo-about settings: the licences of the Rust crates in the engine |

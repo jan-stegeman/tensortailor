@@ -6,9 +6,9 @@
 #    has no clock on wasm32-unknown-unknown and panics there. web_time is the same
 #    std type on native and reads JavaScript's Date in the browser.
 # 2. Live models ("Fetch new models" and pasted links in the page): the browser
-#    fetches the Hugging Face data itself, so update.rs map_to_llm_model() is split
-#    into the network part (unchanged wrapper) and the conversion part, and three
-#    small public functions are added (marked "TensorTailor patch"):
+#    fetches the Hugging Face data itself, so it calls llmfit's own conversion
+#    (update.rs catalog_model_from_hf_with, which takes its fetchers as arguments)
+#    through small public functions (marked "TensorTailor patch"):
 #      update::tt_update_urls       llmfit's own Hub list URLs
 #      update::tt_map_hf_json       llmfit's own conversion of one Hub entry
 #      ModelDatabase::embedded_with_extra  embedded list + extra models, merged
@@ -54,25 +54,17 @@ import sys
 
 src = pathlib.Path(sys.argv[1])
 
-# --- update.rs: split the network fetch out of map_to_llm_model ---------------
+# --- update.rs: llmfit's conversion with the browser's config ---------------
+# Since llmfit v1.1.23 the conversion takes its network fetchers as arguments
+# (catalog_model_from_hf_with), so nothing in llmfit is split or moved.
 up = src / "update.rs"
 text = up.read_text()
-sig = "fn map_to_llm_model(hf: HfApiModel, token: Option<&str>) -> Option<LlmModel> {\n"
-fetch = "    let cfg = fetch_hf_config(&hf.id, token);\n"
-if text.count(sig) != 1 or text.count(fetch) != 1:
-    sys.exit("llmfit changed: the map_to_llm_model patch no longer applies")
-text = text.replace(fetch, "")
-text = text.replace(sig, """fn map_to_llm_model(hf: HfApiModel, token: Option<&str>) -> Option<LlmModel> {
-    if !is_accepted_pipeline(&hf) {
-        return None;
-    }
-    let cfg = fetch_hf_config(&hf.id, token);
-    map_to_llm_model_with_config(hf, cfg)
-}
-
-// TensorTailor patch: the old body of map_to_llm_model, with the config passed in.
-fn map_to_llm_model_with_config(hf: HfApiModel, cfg: Option<HfConfig>) -> Option<LlmModel> {
-""")
+for needle in ("fn catalog_model_from_hf_with(\n    hf: HfApiModel,\n    fetch_config: impl FnMut(&str) -> Option<HfConfig>,\n"
+               "    fetch_header: impl FnOnce(&str) -> Option<crate::gguf_header::ExpertCounts>,\n) -> Option<CatalogModel> {\n",
+               "fn hf_list_url(pipeline: &str, sort: &str, limit: usize) -> String {\n",
+               "fn pipeline_query_limit(limit: usize, pipeline: &str) -> usize {\n"):
+    if text.count(needle) != 1:
+        sys.exit("llmfit changed: the update.rs patch no longer applies (" + needle.strip().splitlines()[0] + ")")
 text += """
 // ── TensorTailor patch (browser build) ──────────────────────────────────────
 // The browser fetches the Hub list and config.json itself. These functions give
@@ -94,12 +86,18 @@ pub fn tt_update_urls(trending_limit: usize, downloads_limit: usize) -> Vec<Stri
 }
 
 /// llmfit's conversion of one Hub model entry plus the text of its config.json.
-/// A config that does not parse counts as missing, like a failed fetch.
+/// A config that does not parse counts as missing, like a failed fetch. The
+/// page gives only the repo's own config.json: a base model's config and the
+/// GGUF header count as not found (the page fills experts from a GGUF header
+/// itself). shortcut: no base-model config and no GGUF header yet; add them
+/// when the page should fetch them for llmfit's own GGUF-only MoE path.
 pub fn tt_map_hf_json(entry_json: &str, config_json: Option<&str>) -> Result<Option<LlmModel>, String> {
     let hf: HfApiModel = serde_json::from_str(entry_json)
         .map_err(|e| format!("not a Hugging Face model entry: {e}"))?;
-    let cfg = config_json.and_then(|c| serde_json::from_str::<HfConfig>(c).ok());
-    Ok(map_to_llm_model_with_config(hf, cfg))
+    let id = hf.id.clone();
+    let mut cfg = config_json.and_then(|c| serde_json::from_str::<HfConfig>(c).ok());
+    let model = catalog_model_from_hf_with(hf, |repo| if repo == id { cfg.take() } else { None }, |_| None);
+    Ok(model.map(|c| c.model))
 }
 """
 up.write_text(text)
@@ -107,9 +105,9 @@ up.write_text(text)
 # --- models.rs: a database with extra models, merged like the update cache ----
 mo = src / "models.rs"
 text = mo.read_text()
-for needle in ("fn load_embedded() -> Vec<LlmModel> {", "fn apply_published_moe_active(models: &mut [LlmModel]) {",
+for needle in ("fn load_embedded() -> Vec<CatalogModel> {", "fn from_catalog(entries: Vec<CatalogModel>) -> Self {",
                "pub(crate) fn canonical_slug(name: &str) -> String {",
-               "        for cached in crate::update::load_cache() {\n            if !existing_keys.contains(&canonical_slug(&cached.name)) {\n                models.push(cached);\n            }\n        }\n"):
+               "        for cached in crate::update::load_catalog_cache() {\n            if !existing_keys.contains(&cached.canonical_slug()) {\n                models.push(cached);\n            }\n        }\n"):
     if text.count(needle) != 1:
         sys.exit("llmfit changed: the ModelDatabase patch no longer applies (" + needle.strip().splitlines()[0] + ")")
 text += """
@@ -117,18 +115,18 @@ text += """
 impl ModelDatabase {
     /// The embedded list plus extra models (fetched from Hugging Face by the
     /// page), merged exactly the way `new()` merges the `llmfit update` cache:
-    /// an extra model is added only when its canonical slug is new.
+    /// an extra model is added only when its canonical slug is new. (new() also
+    /// reads a custom_models.json file; a browser has none.)
     pub fn embedded_with_extra(extra: Vec<LlmModel>) -> Self {
         let mut models = load_embedded();
         let existing_keys: std::collections::HashSet<String> =
-            models.iter().map(|m| canonical_slug(&m.name)).collect();
+            models.iter().map(CatalogModel::canonical_slug).collect();
         for cached in extra {
             if !existing_keys.contains(&canonical_slug(&cached.name)) {
-                models.push(cached);
+                models.push(CatalogModel { model: cached, pipeline_tag: None });
             }
         }
-        apply_published_moe_active(&mut models);
-        ModelDatabase { models }
+        Self::from_catalog(models)
     }
 
     /// The rows themselves, so TensorTailor can fill KV cache fields that a row

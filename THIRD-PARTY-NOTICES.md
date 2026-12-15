@@ -6,8 +6,8 @@ TensorTailor itself is under the MIT License (see `LICENSE`). It contains or use
 
 TensorTailor's fit and speed engine is [llmfit](https://github.com/AlexsJones/llmfit) by Alex Jones,
 compiled to WebAssembly and placed inside the page. TensorTailor changes it for the browser only: the clock
-(web_time) in the recency bonus, and llmfit's update code split so the page can fetch from Hugging Face
-itself and then use llmfit's own conversion (`engine/tools/patch-llmfit.sh`). llmfit's name and logo are not
+(web_time) in the recency bonus, and a few small public functions so the page can fetch from Hugging Face
+itself and then call llmfit's own conversion (`engine/tools/patch-llmfit.sh`). llmfit's name and logo are not
 used as the name of this tool.
 
 ```

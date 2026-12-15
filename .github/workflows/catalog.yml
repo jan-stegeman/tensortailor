@@ -220,7 +220,7 @@ jobs:
           TAG: ${{ steps.llmfit.outputs.tag }}
         run: |
           set -euo pipefail
-          KNOWN="v1.1.22 hf_models_include_amazon_ergo https://github.com/AlexsJones/llmfit/issues/1338"
+          KNOWN=""
           LOG="$RUNNER_TEMP/hf-tests.log"
           set +e
           cargo test --no-fail-fast --color=never -p llmfit-core hf_models_ 2>&1 | tee "$LOG"

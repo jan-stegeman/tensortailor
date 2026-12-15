@@ -5,6 +5,15 @@ a day with a release names it. The commits are in backticks at the end of each l
 
 ## [Unreleased] - 2026-12-15
 
+- **The engine follows llmfit v1.1.26** (was v1.1.22). Since v1.1.23 llmfit converts a Hugging Face entry with its
+  network fetchers passed in (`catalog_model_from_hf_with`) and keeps its list as catalog rows with a pipeline tag, so
+  `engine/tools/patch-llmfit.sh` no longer splits llmfit's code: "Fetch new models" and pasted links call llmfit's own
+  conversion with the `config.json` the page fetched, and the extra models are merged as catalog rows the way llmfit
+  merges its update cache. Not yet passed to llmfit: a base model's `config.json` and the GGUF header (llmfit reads
+  experts from that header for GGUF-only repos; the page still fills them from the header itself). The full test
+  round builds with llmfit v1.1.26's catalog. The Monday catalog check no longer allows the failed test
+  `hf_models_include_amazon_ergo`: llmfit fixed its scraper for it in v1.1.26 (issue #1338, closed), so a failed
+  catalog test stops the run again.
 - **Follows the theme of the page that opened it** (house style "Follow the theme of the page that opened you",
   2026-12-15): a link with `?theme=dark` or `?theme=light` (BootBay's Start adds it) paints the page in that theme
   from the first frame, for that visit only; your saved choice is not changed. **Light or dark** still saves as before
