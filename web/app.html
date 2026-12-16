@@ -1475,7 +1475,7 @@ details.by-hand .hint { margin-top: 6px; }
 
     <h3 id="help-labels">Labels and icons</h3>
     <dl>
-      <dt><span class="caps"><span data-helpcap="vision"></span></span> Vision</dt><dd>The model can read images (photos, screenshots). It does not make images. LM Studio also needs the model's <b>vision projector</b> (an <code>mmproj</code> file) next to the GGUF file.</dd>
+      <dt><span class="caps"><span data-helpcap="vision"></span></span> Vision</dt><dd>The model can read images (photos, screenshots). It does not make images. TensorTailor knows it from llmfit's list (capabilities and use case) and from the model type on Hugging Face, "image-text-to-text". LM Studio also needs the model's <b>vision projector</b> (an <code>mmproj</code> file) next to the GGUF file.</dd>
       <dt><span class="caps"><span data-helpcap="vision-off"></span></span> in LM Studio</dt><dd>The original model reads images, but none of its GGUF copies on Hugging Face has a vision projector, so LM Studio can use it for text only. TensorTailor checks this for the top picks and for the model you open (a search on Hugging Face); other models keep the normal eye until you open them.</dd>
       <dt><span class="caps"><span data-helpcap="tools"></span></span> Tool use</dt><dd>The model can call functions, so AI agents can use it.</dd>
       <dt><span class="caps"><span data-helpcap="reason"></span></span> Reasoning</dt><dd>The model thinks step by step before it answers. "(from the model name)" means only the name says so (for example "Thinking" or "R1"), not llmfit's list.</dd>
@@ -1619,9 +1619,9 @@ details.by-hand .hint { margin-top: 6px; }
     <h3 id="help-update">Updating the model list</h3>
     <dl>
       <dt>Where the list comes from</dt><dd>The page carries llmfit's model list from the day it was built. <b>Tools (☰) → Catalog</b> shows its llmfit version and how many models it has. Every week a new release of TensorTailor comes out with a fresh list (Releases page on GitHub). In between, you can add the newest models yourself, as below.</dd>
-      <dt>Fetch new models</dt><dd>1. Click <b>Tools</b>, the button with three lines (☰) at the top right. 2. Click the first item, <b>Catalog</b> (under Data, with "fetch new" at its right). 3. In the window <b>Model catalog</b>, click <b>Fetch new models</b> at the bottom right. TensorTailor then does what <code>llmfit update</code> does: it asks Hugging Face for the trending and most downloaded models and converts the new ones with llmfit's own code. This can take a minute. The window then says how many models were added and lists them; click a name to open it. They get the label <span class="chip live">live</span> and stay in this browser, also when you open a newer tensortailor.html. When that newer page has a newer llmfit, it fetches each of them once more from Hugging Face after it opens and converts it with that llmfit, as <code>llmfit update</code> does after an update. Without internet the old row stays, and the next opening tries again. Models made from LM Studio's own data, and fetched models that a model in your LM Studio is linked to (they carry facts from the header of your own file), stay as they are.</dd>
+      <dt>Fetch new models</dt><dd>1. Click <b>Tools</b>, the button with three lines (☰) at the top right. 2. Click the first item, <b>Catalog</b> (under Data, with "fetch new" at its right). 3. In the window <b>Model catalog</b>, click <b>Fetch new models</b> at the bottom right. TensorTailor then does what <code>llmfit update</code> does: it asks Hugging Face for the trending and most downloaded models and converts the new ones with llmfit's own code. This can take a minute. The window then says how many models were added and lists them; click a name to open it. They get the label <span class="chip live">live</span> and stay in this browser, also when you open a newer tensortailor.html. When that newer page has a newer llmfit, it fetches each of them once more from Hugging Face after it opens and converts it with that llmfit, as <code>llmfit update</code> does after an update. Without internet the old row stays, and the next opening tries again. The same happens once when a newer tensortailor.html converts models differently itself. Models made from LM Studio's own data, and fetched models that a model in your LM Studio is linked to (they carry facts from the header of your own file), stay as they are; a linked model only gets its model type from Hugging Face (such as "image-text-to-text", which shows the Vision eye).</dd>
       <dt>Don't see a new model?</dt><dd>Most fetched models are new, so the filter <b>Popular (10,000+ downloads)</b> can hide them: switch it off, or search for the name. A model that is not trending is not fetched: type its name in the search box and click <b>Search Hugging Face for "…"</b> under it, or paste its Hugging Face link (or the exact name, such as <code>Qwen/Qwen4-35B-A3B</code>) and press <kbd>Enter</kbd>: TensorTailor then checks it live (the same as the button <b>Check live</b>).</dd>
-      <dt>Mixture of experts in a GGUF repo</dt><dd>A repo with only GGUF files (for example <code>unsloth/…-35B-A3B-GGUF</code>) has no config.json. Like <code>llmfit update</code>, TensorTailor then gives llmfit's conversion the config.json of the repo's base model, when its model card names exactly one, so a mixture of experts is one as soon as it is fetched. Without that file (a gated base model and no token, no base model or several, or a busy Hugging Face), the conversion cannot see its experts and counts it as one dense model, with a far lower speed; rows fetched before TensorTailor did this count the same way. When you open such a model, TensorTailor reads the header of one of its GGUF files once. If the header names experts, the model becomes a mixture of experts (<span class="chip moe">MoE</span>), counted with llmfit's own formula, and the list and the detail panel show the new speed. Point at <b>live from Hugging Face</b> in the detail panel to see where the experts come from. A model from your LM Studio that is not in llmfit's list (label <b>from LM Studio</b>, or fetched for it) gets its experts the same way from the header of your own file, once TensorTailor has read your models folder (My models); My models then names it under the list.</dd>
+      <dt>Mixture of experts in a GGUF repo</dt><dd>A repo with only GGUF files (for example <code>unsloth/…-35B-A3B-GGUF</code>) has no config.json. Like <code>llmfit update</code>, TensorTailor then gives llmfit's conversion the config.json of the repo's base model, when its model card names exactly one, so a mixture of experts is one as soon as it is fetched. Without that file (a gated base model and no token, no base model or several, or a busy Hugging Face), the conversion cannot see its experts and counts it as one dense model, with a far lower speed. Rows fetched before TensorTailor did this are converted again once after the page opens. When you open such a model, TensorTailor reads the header of one of its GGUF files once. If the header names experts, the model becomes a mixture of experts (<span class="chip moe">MoE</span>), counted with llmfit's own formula, and the list and the detail panel show the new speed. Point at <b>live from Hugging Face</b> in the detail panel to see where the experts come from. A model from your LM Studio that is not in llmfit's list (label <b>from LM Studio</b>, or fetched for it) gets its experts the same way from the header of your own file, once TensorTailor has read your models folder (My models); My models then names it under the list.</dd>
       <dt>Remove fetched models</dt><dd>In the same window: <b>Remove fetched models</b> removes every fetched model from this browser and frees its storage space; your settings stay. While LM Studio runs, the models in it that llmfit's list does not have are added again by themselves.</dd>
     </dl>
 
@@ -4130,8 +4130,9 @@ function addLive(model, entry) {
   state.live.models = state.live.models.filter((m) => m.name !== model.name).concat([model]);
   const ggufOnly = !!(entry.gguf && !entry.safetensors), old = state.live.meta[model.name];
   state.live.meta[model.name] = { downloads: entry.downloads || 0, likes: entry.likes || 0, langs: model.languages || [], at: new Date().toISOString().slice(0, 10),
-    // The llmfit version that converted the row (refreshOldLive converts it again after an llmfit update).
-    ref: state.info.llmfit_ref,
+    // The llmfit version that converted the row (refreshOldLive converts it again after an llmfit update), and the
+    // page's own conversion step (LIVE_CONV).
+    ref: state.info.llmfit_ref, conv: LIVE_CONV,
     // A GGUF-only repo has no config.json: the MTP check reads the GGUF header instead (no 404 requests).
     ...(ggufOnly ? { ggufOnly: true } : {}),
     // The experts its GGUF header named before (moeFromHeader): a row fetched again keeps them.
@@ -4152,6 +4153,11 @@ function addLive(model, entry) {
 // by this version. Not fetched again: rows made from LM Studio's own data (src "lms", not llmfit's conversion) and rows
 // an LM Studio model links to (filled from the user's own GGUF header by enrichLmsRows, which a new row would lose).
 // Rows this engine could not read ("held") are tried the same way.
+// The page's own part of the conversion can change too (what it gives mapHf, what it keeps of the result): LIVE_CONV
+// counts those steps. A row of an older step (or without one) is converted again once in the same way; a row an LM
+// Studio model links to only gets the pipeline tag of its Hugging Face entry, so the fields from your own file stay.
+// 2 (2026-12-16): the base model's config.json for GGUF-only repos, and the pipeline tag kept with the row.
+const LIVE_CONV = 2;
 // "v1.1.26" -> [1, 1, 26]; anything else -> null (counts as older than every version).
 const llmfitVer = (r) => { const m = /^v?(\d+)\.(\d+)\.(\d+)$/.exec(String(r || "")); return m ? m.slice(1).map(Number) : null; };
 function llmfitOlder(a, b) {
@@ -4167,15 +4173,15 @@ async function refreshOldLive() {
   const L = state.live, ref = state.info.llmfit_ref, today = new Date().toISOString().slice(0, 10);
   const linked = new Set(Object.values(state.lmsLinks || {}));
   const names = [...new Set(L.models.concat(L.held || []).map((m) => m && m.name))].filter((n) => {
-    const x = L.meta[n] || {};
-    return typeof n === "string" && /^[\w.-]+\/[\w.-]+$/.test(n) && !lmsMade(n) && !linked.has(n) && x.gone !== today && llmfitOlder(x.ref, ref);
+    const x = L.meta[n] || {}, old = (!linked.has(n) && llmfitOlder(x.ref, ref)) || !((x.conv || 0) >= LIVE_CONV);
+    return typeof n === "string" && /^[\w.-]+\/[\w.-]+$/.test(n) && !lmsMade(n) && x.gone !== today && old;
   });
   if (!names.length) return;
   liveRefreshStarted = true;
   const run = dayRun("Catalog", `convert ${names.length} fetched models again with llmfit ${ref}`, "the fetched models are converted by this llmfit version, or tried again at the next opening");
   // Still the same store with this row in it (not removed, merged or cleared meanwhile).
   const has = (n) => state.live === L && (L.models.some((m) => m.name === n) || (L.held || []).some((m) => m && m.name === n));
-  let done = 0, gone = 0, kept = 0, stop = null;
+  let done = 0, gone = 0, kept = 0, tagged = 0, stop = null;
   const baseMemo = new Map();
   try {
     const fields = await hubFields();
@@ -4188,11 +4194,18 @@ async function refreshOldLive() {
         if (has(name)) L.meta[name] = { ...(L.meta[name] || {}), gone: today };
         gone++; return;
       }
+      if (linked.has(name)) {
+        // Linked to an LM Studio model: keep the row (fields from your own file), add only the pipeline tag.
+        if (!has(name)) return;
+        const row = L.models.find((m) => m.name === name);
+        if (row && typeof e.pipeline_tag === "string" && e.pipeline_tag) row.pipeline_tag = e.pipeline_tag;
+        L.meta[name] = { ...(L.meta[name] || {}), conv: LIVE_CONV }; tagged++; return;
+      }
       const configs = await hfConfigs(e, baseMemo);
       let model = null;
       try { model = await call("mapHf", JSON.stringify(e), ...configs); } catch (err) { model = null; }
       if (!has(name)) return;
-      if (!model || model.name !== name) { L.meta[name] = { ...(L.meta[name] || {}), ref }; kept++; return; }
+      if (!model || model.name !== name) { L.meta[name] = { ...(L.meta[name] || {}), ref, conv: LIVE_CONV }; kept++; return; }
       const at = (L.meta[name] || {}).at;
       L.held = (L.held || []).filter((m) => !m || m.name !== name);
       addLive(model, e);
@@ -4201,9 +4214,10 @@ async function refreshOldLive() {
     });
   } catch (err) { stop = err; }
   try {
-    if (state.live === L && (done || kept || gone)) { saveLiveStore(); if (done || kept) await applyLive(); }
+    if (state.live === L && (done || kept || gone || tagged)) { saveLiveStore(); if (done || kept || tagged) await applyLive(); }
   } catch (err) { run.end(false, `${done} converted again, then the list could not be read again: ${err.message}`); return; }
   run.end(true, (stop ? `stopped early (${stop.message}), the rest is tried at the next opening: ` : "") + `${done} of ${names.length} converted again`
+    + (tagged ? `, ${tagged} linked to LM Studio got their model type` : "")
     + (kept ? `, ${kept} kept as they were` : "") + (gone ? `, ${gone} not found on Hugging Face (tried again tomorrow)` : ""));
 }function liveReady() {
   if (!state.ready) return false;

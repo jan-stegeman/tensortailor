@@ -117,8 +117,10 @@ and converts the new ones with llmfit's own code. The window says how many were 
 open it. Fetched models get the label **live** and stay in your browser, also when you open a newer release. When
 that release has a newer llmfit, the page fetches each of them once more after it opens and converts it with that
 llmfit, as `llmfit update` does after an update; without internet the old row stays and the next opening tries again.
-Models made from LM Studio's own data, and fetched models that a model in your LM Studio is linked to (they carry facts
-from the header of your own file), stay as they are. The filter **Popular (10,000+ downloads)** can hide fetched
+The same happens once when a newer TensorTailor converts models differently itself. Models made from LM Studio's own
+data, and fetched models that a model in your LM Studio is linked to (they carry facts from the header of your own
+file), stay as they are; a linked model only gets its model type from Hugging Face (such as "image-text-to-text",
+which shows the Vision eye). The filter **Popular (10,000+ downloads)** can hide fetched
 models, because most are new. A model that is not trending: type its name in the search box and click **Search
 Hugging Face for "…"**, or paste its link and press Enter.
 
@@ -129,8 +131,8 @@ v1.1.23), TensorTailor then gives llmfit's conversion the `config.json` of the r
 names exactly one, so a mixture of experts is one as soon as it is fetched. Without that file (a gated base model and
 no token, no base model or several, or a busy Hugging Face), a fetched row counts a mixture of experts in it as one dense model. When you open
 such a model, TensorTailor reads the header of one of its GGUF files once and, when it names experts, counts the model
-as a mixture of experts with llmfit's own formula. Rows fetched before this change keep their dense count until you
-open them or a newer llmfit converts them again. A
+as a mixture of experts with llmfit's own formula. Rows fetched before TensorTailor did this are converted again once
+after the page opens. A
 model from your LM Studio that llmfit's list does not have gets its experts the same way from the header of your own
 file, once TensorTailor has read your models folder in My models.
 

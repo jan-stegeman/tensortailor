@@ -9,7 +9,7 @@
 
 use serde_json::{Value, json};
 use std::{env, fs};
-use tensortailor_engine::{HardwareInput, fit_all, fit_key, live};
+use tensortailor_engine::{HardwareInput, catalog_json, fit_all, fit_key, live};
 
 fn main() {
     let args: Vec<String> = env::args().collect();
@@ -46,6 +46,26 @@ fn main() {
         serde_json::from_str(&live::unknown_ids_json(&Value::Array(ids).to_string()).expect("unknown ids"))
             .expect("unknown JSON");
     let size = live::set_extra_models_json(&Value::Array(models.clone()).to_string()).expect("extra models");
+
+    // The Hugging Face pipeline tag: on the fetched row, kept by llmfit's list, and in the page's catalog, for
+    // llmfit's own rows too (image-text-to-text is how the page knows a model reads images).
+    let catalog: Vec<Value> = serde_json::from_str(&catalog_json()).expect("catalog JSON");
+    let tag_of = |name: &Value| catalog.iter().find(|c| &c["name"] == name).map(|c| c["pipeline_tag"].clone());
+    for (f, m) in fixtures.iter().zip(&mapped) {
+        if f["expect_moe"].as_bool() == Some(true) {
+            let want = &f["entry"]["pipeline_tag"];
+            assert!(want.is_string() && &m["model"]["pipeline_tag"] == want, "{}: pipeline tag on the row", f["entry"]["id"]);
+            assert_eq!(tag_of(&m["model"]["name"]).as_ref(), Some(want), "{}: pipeline tag in the catalog", f["entry"]["id"]);
+        }
+    }
+    // Only llmfit's own rows: a fetched fixture row must not make this count pass.
+    let fetched: Vec<&Value> = models.iter().map(|m| &m["name"]).collect();
+    let vision = catalog
+        .iter()
+        .filter(|c| c["pipeline_tag"] == "image-text-to-text" && !fetched.contains(&&c["name"]))
+        .count();
+    println!("llmfit's own catalog rows tagged image-text-to-text: {vision}");
+    assert!(vision > 0, "llmfit's own rows keep their pipeline tag in the catalog");
 
     let profiles: Vec<Value> =
         serde_json::from_str(&fs::read_to_string("tools/profiles.json").expect("read profiles"))

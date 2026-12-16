@@ -92,18 +92,19 @@ pub fn tt_update_urls(trending_limit: usize, downloads_limit: usize) -> Vec<Stri
 /// missing, like a failed fetch. The GGUF header counts as not found (the page
 /// fills experts from a GGUF header itself). shortcut: no GGUF header yet; add
 /// it when the page should read it for llmfit's own last-resort MoE path.
+/// Gives the model and its Hugging Face pipeline tag (llmfit keeps both).
 pub fn tt_map_hf_json(
     entry_json: &str,
     config_json: Option<&str>,
     base_config_json: Option<&str>,
-) -> Result<Option<LlmModel>, String> {
+) -> Result<Option<(LlmModel, Option<String>)>, String> {
     let hf: HfApiModel = serde_json::from_str(entry_json)
         .map_err(|e| format!("not a Hugging Face model entry: {e}"))?;
     let id = hf.id.clone();
     let mut cfg = config_json.and_then(|c| serde_json::from_str::<HfConfig>(c).ok());
     let mut base = base_config_json.and_then(|c| serde_json::from_str::<HfConfig>(c).ok());
     let model = catalog_model_from_hf_with(hf, |repo| if repo == id { cfg.take() } else { base.take() }, |_| None);
-    Ok(model.map(|c| c.model))
+    Ok(model.map(|c| (c.model, c.pipeline_tag)))
 }
 """
 up.write_text(text)
@@ -122,14 +123,15 @@ impl ModelDatabase {
     /// The embedded list plus extra models (fetched from Hugging Face by the
     /// page), merged exactly the way `new()` merges the `llmfit update` cache:
     /// an extra model is added only when its canonical slug is new. (new() also
-    /// reads a custom_models.json file; a browser has none.)
-    pub fn embedded_with_extra(extra: Vec<LlmModel>) -> Self {
+    /// reads a custom_models.json file; a browser has none.) Each extra model
+    /// comes with its pipeline tag, as in llmfit's update cache.
+    pub fn embedded_with_extra(extra: Vec<(LlmModel, Option<String>)>) -> Self {
         let mut models = load_embedded();
         let existing_keys: std::collections::HashSet<String> =
             models.iter().map(CatalogModel::canonical_slug).collect();
-        for cached in extra {
+        for (cached, pipeline_tag) in extra {
             if !existing_keys.contains(&canonical_slug(&cached.name)) {
-                models.push(CatalogModel { model: cached, pipeline_tag: None });
+                models.push(CatalogModel { model: cached, pipeline_tag });
             }
         }
         Self::from_catalog(models)

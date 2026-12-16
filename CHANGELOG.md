@@ -5,17 +5,30 @@ a day with a release names it. The commits are in backticks at the end of each l
 
 ## [Unreleased] - 2026-12-16
 
+- **A fetched model that reads images shows the Vision eye.** llmfit keeps a model's Hugging Face pipeline tag next
+  to the model (`ModelDatabase::pipeline_tag`), not in it, so the catalog the page got never had it and the page's
+  check for `image-text-to-text` never fired. For llmfit's own list that changed nothing (its rows with that tag
+  already name vision), but a fetched row has no vision capability from llmfit's conversion, so for example
+  `unsloth/Qwen4-35B-A3B-GGUF` showed no eye. Now `mapHf` gives the row its tag, the page stores it with the row and
+  gives it back, llmfit's list keeps it the way its update cache does, and the catalog carries it. The CI check stops
+  when the tag is lost on the way. Help (row Vision) names where the eye comes from.
+- **Fetched rows follow a change in TensorTailor's own conversion too**, not only an llmfit update: each row now
+  remembers the page's conversion step (`LIVE_CONV`, now 2: base model's `config.json` and pipeline tag). After the
+  page opens, rows of an older step are fetched and converted again once, in the background, the same way as after an
+  llmfit update, so rows fetched earlier get their experts and Vision eye now. A row that an LM Studio model links to
+  keeps its fields from your own file and only gets the pipeline tag of its Hugging Face entry. Help and README say so.
+  `tools/test-base-config.json` step 3; `test-store-safety` gives its stored rows this step, so it asks Hugging Face
+  nothing.
 - **A mixture of experts in a GGUF-only repo is one as soon as it is fetched.** For a repo with only GGUF files and no
   `config.json` of its own (for example `unsloth/Qwen4-35B-A3B-GGUF`, before one dense model), the page now also fetches
   the `config.json` of its base model, when the model card names exactly one, and gives it to llmfit's own conversion,
   the way `llmfit update` does since v1.1.23. Before, the experts came only from a GGUF header read when the model was
   opened. "Fetch new models", a pasted link, the LM Studio links and the reconversion after an llmfit update all do
   this; quant repos of one base model ask for its `config.json` once per round. Without that file (a gated base model
-  and no token, no base model or several, or a busy Hugging Face: like llmfit, it then counts as not found) the header read stays as before. Rows fetched before this change keep their
-  dense count until they are opened or a newer llmfit converts them again. The engine's `mapHf` takes the base model's
+  and no token, no base model or several, or a busy Hugging Face: like llmfit, it then counts as not found) the header read stays as before. The engine's `mapHf` takes the base model's
   `config.json` as a third argument (`engine/tools/patch-llmfit.sh`); the CI check gets a new real case (the Qwen4
   GGUF repo with its base config) and stops when it does not come out as a mixture of experts. Help, README and About
-  → Privacy say so. New test `tools/test-base-config.json`.
+  → Privacy say so. New test `tools/test-base-config.json` (`664bbe4`).
 
 ## [Unreleased] - 2026-12-15
 

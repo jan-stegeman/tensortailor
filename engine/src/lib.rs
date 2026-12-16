@@ -447,17 +447,22 @@ pub fn catalog_json() -> String {
         "is_moe",
         "format",
         "quantization",
-        "pipeline_tag",
     ];
-    let models: Vec<Value> = database()
+    let db = database();
+    let models: Vec<Value> = db
         .get_all_models()
         .iter()
         .map(|m| match serde_json::to_value(m) {
-            Ok(Value::Object(map)) => Value::Object(
-                map.into_iter()
-                    .filter(|(k, _)| KEEP.contains(&k.as_str()))
-                    .collect::<Map<String, Value>>(),
-            ),
+            Ok(Value::Object(map)) => {
+                let mut row: Map<String, Value> =
+                    map.into_iter().filter(|(k, _)| KEEP.contains(&k.as_str())).collect();
+                // llmfit keeps the Hugging Face pipeline tag next to the model, not in it
+                // (image-text-to-text marks a model that reads images).
+                if let Some(tag) = db.pipeline_tag(&m.name) {
+                    row.insert("pipeline_tag".to_string(), Value::from(tag));
+                }
+                Value::Object(row)
+            }
             _ => Value::Null,
         })
         .collect();
@@ -516,21 +521,49 @@ pub mod live {
 
     /// llmfit's conversion of one Hub entry plus the text of its config.json and,
     /// for a GGUF repo without one, of its single base model's config.json.
-    /// "null" means llmfit does not list this kind of model.
+    /// "null" means llmfit does not list this kind of model. The model carries
+    /// its Hugging Face pipeline tag as "pipeline_tag" (llmfit keeps it next to
+    /// the model), so the page stores it with the row and gives it back.
     pub fn map_hf_json(
         entry_json: &str,
         config_json: Option<&str>,
         base_config_json: Option<&str>,
     ) -> Result<String, String> {
-        let model = tt_map_hf_json(entry_json, config_json, base_config_json)?;
-        serde_json::to_string(&model).map_err(|e| e.to_string())
+        let value = match tt_map_hf_json(entry_json, config_json, base_config_json)? {
+            None => serde_json::Value::Null,
+            Some((model, tag)) => {
+                let mut v = serde_json::to_value(&model).map_err(|e| e.to_string())?;
+                if let (Some(tag), Some(row)) = (tag, v.as_object_mut()) {
+                    row.insert("pipeline_tag".to_string(), tag.into());
+                }
+                v
+            }
+        };
+        serde_json::to_string(&value).map_err(|e| e.to_string())
+    }
+
+    /// A JSON list of llmfit models (rows from map_hf_json), each with the
+    /// pipeline tag it may carry.
+    fn parse_extra(models_json: &str) -> Result<Vec<(LlmModel, Option<String>)>, String> {
+        let rows: Vec<serde_json::Value> =
+            serde_json::from_str(models_json).map_err(|e| format!("extra models: {e}"))?;
+        rows.into_iter()
+            .map(|mut v| {
+                let tag = v
+                    .as_object_mut()
+                    .and_then(|row| row.remove("pipeline_tag"))
+                    .and_then(|t| t.as_str().map(str::to_owned));
+                serde_json::from_value::<LlmModel>(v)
+                    .map(|m| (m, tag))
+                    .map_err(|e| format!("extra models: {e}"))
+            })
+            .collect()
     }
 
     /// Replace the extra models (a JSON list of llmfit models) and rebuild the
     /// list. Returns the new number of models.
     pub fn set_extra_models_json(models_json: &str) -> Result<usize, String> {
-        let extra: Vec<LlmModel> =
-            serde_json::from_str(models_json).map_err(|e| format!("extra models: {e}"))?;
+        let extra = parse_extra(models_json)?;
         let db = Arc::new(ModelDatabase::embedded_with_extra(extra));
         let count = db.get_all_models().len();
         *DB.write().unwrap_or_else(|e| e.into_inner()) = Some(db);
@@ -596,8 +629,7 @@ pub mod live {
     /// JSON list of `KvFill`, matched by llmfit's "same model" key). Returns
     /// {"count": models, "filled": [names of the rows that changed]}.
     pub fn set_extra_models_and_fills_json(models_json: &str, fills_json: &str) -> Result<String, String> {
-        let extra: Vec<LlmModel> =
-            serde_json::from_str(models_json).map_err(|e| format!("extra models: {e}"))?;
+        let extra = parse_extra(models_json)?;
         let fills: Vec<KvFill> = serde_json::from_str(fills_json).map_err(|e| format!("KV fills: {e}"))?;
         let mut db = ModelDatabase::embedded_with_extra(extra);
         let mut filled = Vec::new();
