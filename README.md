@@ -124,11 +124,13 @@ Hugging Face for "…"**, or paste its link and press Enter.
 
 <img alt="The Model catalog window after Fetch new models: the number of models added and their names" src="docs/screenshots/catalog-light.png" width="560">
 
-A repo with only GGUF files (such as `unsloth/…-35B-A3B-GGUF`) has no `config.json`. Since v1.1.23, `llmfit update`
-then reads the experts from the base model's `config.json` or a GGUF header; TensorTailor does not pass those to
-llmfit's conversion yet, so a fetched row counts a mixture of experts in it as one dense model. When you open such a
-model, TensorTailor reads the header of one of its GGUF files once and, when it names experts, counts the model as a
-mixture of experts with llmfit's own formula. A
+A repo with only GGUF files (such as `unsloth/…-35B-A3B-GGUF`) has no `config.json`. Like `llmfit update` (since
+v1.1.23), TensorTailor then gives llmfit's conversion the `config.json` of the repo's base model, when its model card
+names exactly one, so a mixture of experts is one as soon as it is fetched. Without that file (a gated base model and
+no token, no base model or several, or a busy Hugging Face), a fetched row counts a mixture of experts in it as one dense model. When you open
+such a model, TensorTailor reads the header of one of its GGUF files once and, when it names experts, counts the model
+as a mixture of experts with llmfit's own formula. Rows fetched before this change keep their dense count until you
+open them or a newer llmfit converts them again. A
 model from your LM Studio that llmfit's list does not have gets its experts the same way from the header of your own
 file, once TensorTailor has read your models folder in My models.
 
@@ -157,7 +159,8 @@ file, once TensorTailor has read your models folder in My models.
   (`huggingface.co`, and its download servers for files): when you open a model (gated check, file list, GGUF
   header, `config.json`), check a link, fetch new models or download a file, and by itself in My models (the base
   models for Similar, the daily update check) and once after an llmfit update (each model you fetched before, to
-  convert it with the new llmfit).
+  convert it with the new llmfit). When a model from a repo with only GGUF files is converted (a link, a fetch, the
+  LM Studio links, after an llmfit update), the page also reads its base model's `config.json`.
 - A Hugging Face token (only needed for gated models) stays in the browser tab. It is never saved in the file.
   Set it with the key button at the top right; the key turns green when a token is set.
   The page carries Hugging Face's list of gated models from its build day (fresh every weekly release), and a model

@@ -1621,7 +1621,7 @@ details.by-hand .hint { margin-top: 6px; }
       <dt>Where the list comes from</dt><dd>The page carries llmfit's model list from the day it was built. <b>Tools (☰) → Catalog</b> shows its llmfit version and how many models it has. Every week a new release of TensorTailor comes out with a fresh list (Releases page on GitHub). In between, you can add the newest models yourself, as below.</dd>
       <dt>Fetch new models</dt><dd>1. Click <b>Tools</b>, the button with three lines (☰) at the top right. 2. Click the first item, <b>Catalog</b> (under Data, with "fetch new" at its right). 3. In the window <b>Model catalog</b>, click <b>Fetch new models</b> at the bottom right. TensorTailor then does what <code>llmfit update</code> does: it asks Hugging Face for the trending and most downloaded models and converts the new ones with llmfit's own code. This can take a minute. The window then says how many models were added and lists them; click a name to open it. They get the label <span class="chip live">live</span> and stay in this browser, also when you open a newer tensortailor.html. When that newer page has a newer llmfit, it fetches each of them once more from Hugging Face after it opens and converts it with that llmfit, as <code>llmfit update</code> does after an update. Without internet the old row stays, and the next opening tries again. Models made from LM Studio's own data, and fetched models that a model in your LM Studio is linked to (they carry facts from the header of your own file), stay as they are.</dd>
       <dt>Don't see a new model?</dt><dd>Most fetched models are new, so the filter <b>Popular (10,000+ downloads)</b> can hide them: switch it off, or search for the name. A model that is not trending is not fetched: type its name in the search box and click <b>Search Hugging Face for "…"</b> under it, or paste its Hugging Face link (or the exact name, such as <code>Qwen/Qwen4-35B-A3B</code>) and press <kbd>Enter</kbd>: TensorTailor then checks it live (the same as the button <b>Check live</b>).</dd>
-      <dt>Mixture of experts in a GGUF repo</dt><dd>A repo with only GGUF files (for example <code>unsloth/…-35B-A3B-GGUF</code>) has no config.json, and TensorTailor does not yet give llmfit's conversion the base model's config.json or a GGUF header, so the conversion cannot see its experts and counts it as one dense model, with a far lower speed. When you open such a model, TensorTailor reads the header of one of its GGUF files once. If the header names experts, the model becomes a mixture of experts (<span class="chip moe">MoE</span>), counted with llmfit's own formula, and the list and the detail panel show the new speed. Point at <b>live from Hugging Face</b> in the detail panel to see where the experts come from. A model from your LM Studio that is not in llmfit's list (label <b>from LM Studio</b>, or fetched for it) gets its experts the same way from the header of your own file, once TensorTailor has read your models folder (My models); My models then names it under the list.</dd>
+      <dt>Mixture of experts in a GGUF repo</dt><dd>A repo with only GGUF files (for example <code>unsloth/…-35B-A3B-GGUF</code>) has no config.json. Like <code>llmfit update</code>, TensorTailor then gives llmfit's conversion the config.json of the repo's base model, when its model card names exactly one, so a mixture of experts is one as soon as it is fetched. Without that file (a gated base model and no token, no base model or several, or a busy Hugging Face), the conversion cannot see its experts and counts it as one dense model, with a far lower speed; rows fetched before TensorTailor did this count the same way. When you open such a model, TensorTailor reads the header of one of its GGUF files once. If the header names experts, the model becomes a mixture of experts (<span class="chip moe">MoE</span>), counted with llmfit's own formula, and the list and the detail panel show the new speed. Point at <b>live from Hugging Face</b> in the detail panel to see where the experts come from. A model from your LM Studio that is not in llmfit's list (label <b>from LM Studio</b>, or fetched for it) gets its experts the same way from the header of your own file, once TensorTailor has read your models folder (My models); My models then names it under the list.</dd>
       <dt>Remove fetched models</dt><dd>In the same window: <b>Remove fetched models</b> removes every fetched model from this browser and frees its storage space; your settings stay. While LM Studio runs, the models in it that llmfit's list does not have are added again by themselves.</dd>
     </dl>
 
@@ -4082,7 +4082,8 @@ async function hfConfigText(idOrEntry) {
   const id = entry ? entry.id : idOrEntry;
   if (!id || (entry && Array.isArray(entry.siblings) && !entry.siblings.some((s) => s && s.rfilename === "config.json"))) return null;
   // A GGUF-only repo (Hugging Face shows a gguf block and no safetensors) has no transformers config.json:
-  // llmfit reads the GGUF facts from the entry itself. Asking anyway only gave 404 errors in the console.
+  // llmfit reads the GGUF facts from the entry itself, and the base model's config.json (hfConfigs). Asking
+  // anyway only gave 404 errors in the console.
   if (entry && entry.gguf && !entry.safetensors) return null;
   // Also skip when the file tree is already known and has no config.json.
   const cached = state.files.get(id);
@@ -4093,6 +4094,24 @@ async function hfConfigText(idOrEntry) {
   if (res.ok) return await res.text();
   if ([401, 403, 404].includes(res.status)) return null;
   throw new Error(res.status === 429 ? "Hugging Face asks to slow down (429)" : `Hugging Face answered ${res.status}`);
+}
+// The config.json texts llmfit's conversion (mapHf) takes, in llmfit's own order: the repo's own config.json; for a
+// GGUF repo without one, the config.json of its single base model (cardData.base_model: one id, or a list of one).
+// So a GGUF-only MoE repo (unsloth/...-GGUF) is MoE as soon as it is fetched. Like llmfit, a base config.json that
+// cannot be read (also a busy Hugging Face) counts as not found: the repo is converted as before this step, and the
+// GGUF header read when it is opened still finds its experts. memo (a Map, one per round): many quant repos name the
+// same base model, so its config.json is asked for once.
+function hfBaseId(e) {
+  const b = e && e.cardData ? e.cardData.base_model : null, id = Array.isArray(b) ? (b.length === 1 ? b[0] : null) : b;
+  // llmfit follows any single id; an id without an owner ("gpt2") is a repo too.
+  return e && e.gguf && typeof id === "string" && /^[\w.-]+(\/[\w.-]+)?$/.test(id) && id !== e.id ? id : null;
+}
+async function hfConfigs(e, memo) {
+  const own = await hfConfigText(e), baseId = own === null ? hfBaseId(e) : null;
+  if (!baseId) return [own, null];
+  let base = memo && memo.get(baseId);
+  if (!base) { base = hfConfigText(baseId).catch(() => null); if (memo) memo.set(baseId, base); }
+  return [own, await base];
 }
 // Runs fn over the items, at most `size` at a time. After the first error no new item starts, onError runs (to stop
 // the ones still running, such as the other part of a download), and the error is thrown only when every running
@@ -4116,7 +4135,9 @@ function addLive(model, entry) {
     // A GGUF-only repo has no config.json: the MTP check reads the GGUF header instead (no 404 requests).
     ...(ggufOnly ? { ggufOnly: true } : {}),
     // The experts its GGUF header named before (moeFromHeader): a row fetched again keeps them.
-    ...(ggufOnly && old && old.moeRead ? { moeRead: true, ...(old.moe ? { moe: old.moe } : {}) } : {}) };
+    // Not when llmfit now names the experts itself (from the base model's config.json): the hover text would say they
+    // came from the header.
+    ...(ggufOnly && old && old.moeRead ? { moeRead: true, ...(old.moe && !model.is_moe ? { moe: old.moe } : {}) } : {}) };
   moeFromHeader(model.name);
   setGated(model.name, entry.gated);
 }
@@ -4155,6 +4176,7 @@ async function refreshOldLive() {
   // Still the same store with this row in it (not removed, merged or cleared meanwhile).
   const has = (n) => state.live === L && (L.models.some((m) => m.name === n) || (L.held || []).some((m) => m && m.name === n));
   let done = 0, gone = 0, kept = 0, stop = null;
+  const baseMemo = new Map();
   try {
     const fields = await hubFields();
     await inPool(names, 3, async (name) => {
@@ -4166,9 +4188,9 @@ async function refreshOldLive() {
         if (has(name)) L.meta[name] = { ...(L.meta[name] || {}), gone: today };
         gone++; return;
       }
-      const config = await hfConfigText(e);
+      const configs = await hfConfigs(e, baseMemo);
       let model = null;
-      try { model = await call("mapHf", JSON.stringify(e), config); } catch (err) { model = null; }
+      try { model = await call("mapHf", JSON.stringify(e), ...configs); } catch (err) { model = null; }
       if (!has(name)) return;
       if (!model || model.name !== name) { L.meta[name] = { ...(L.meta[name] || {}), ref }; kept++; return; }
       const at = (L.meta[name] || {}).at;
@@ -4194,10 +4216,11 @@ async function liveMapEntries(entries, log) {
   const fresh = new Set(await call("unknownIds", JSON.stringify(entries.map((e) => e.id))));
   const todo = entries.filter((e) => fresh.has(e.id)), found = [];
   let done = 0, later = 0;
+  const baseMemo = new Map();
   if (log) log(`${entries.length} models received, ${todo.length} not in the list yet. Reading their config.json…`);
   await inPool(todo, 6, async (e, i) => {
     // Hugging Face busy or unreachable for this one: leave it for the next fetch (no rough row kept for good).
-    try { const model = await call("mapHf", JSON.stringify(e), await hfConfigText(e)); if (model) found.push({ i, model, e }); }
+    try { const model = await call("mapHf", JSON.stringify(e), ...await hfConfigs(e, baseMemo)); if (model) found.push({ i, model, e }); }
     catch (err) { later++; }
     done++;
     if (log && (done % 5 === 0 || done === todo.length)) log(`Reading config.json: ${done} of ${todo.length}…`);
@@ -4341,7 +4364,7 @@ async function checkHfLink(id) {
       state.lookup = { id, msg: inList ? "This model is in the list, but llmfit leaves it out of its ranking on this PC: " + NOT_RANKED : `llmfit already has this model under a very similar name. Search for "${e.id.split("/")[1]}".` };
       return;
     }
-    const model = await call("mapHf", JSON.stringify(e), await hfConfigText(e));
+    const model = await call("mapHf", JSON.stringify(e), ...await hfConfigs(e));
     if (!model) {
       const base = (e.tags || []).filter((t) => t.startsWith("base_model:")).map((t) => t.split(":").pop()).find((b) => /^[\w.-]+\/[\w.-]+$/.test(b) && b !== e.id);
       state.lookup = { id, base, msg: `llmfit does not list this kind of model (Hugging Face says: ${e.pipeline_tag || "no model type"}). It lists text, vision, any-to-any and speech models.` + (base ? " It names a base model, which may be listed." : "") };
@@ -4502,7 +4525,7 @@ function setMoe(row, moe) {
 // For the hover text of "live from Hugging Face".
 function moeNote(name) {
   const x = (state.live.meta[name] || {}).moe;
-  return x ? `. Mixture of experts: ${x.experts} experts, ${x.used} per token, from the GGUF header of ${x.file} (the repo has no config.json, so llmfit's fetch could not see them)` : "";
+  return x ? `. Mixture of experts: ${x.experts} experts, ${x.used} per token, from the GGUF header of ${x.file} (llmfit's fetch found no config.json that names them)` : "";
 }
 // A fetched GGUF-only row that is not a mixture of experts: read one GGUF header when its detail opens. The header
 // read is shared with the Files tab (state.gguf); a header that was read before (for another row, or before the
@@ -5284,7 +5307,7 @@ async function linkLmsModels(relink) {
   state.lmsLinkBusy = true;
   const info = { live: [], lms: [], linked: [], failed: [] }, before = JSON.stringify(state.live), linksBefore = JSON.stringify(state.lmsLinks);
   let changed = false;
-  const moeMade = [];
+  const moeMade = [], baseMemo = new Map();
   try {
     const fields = todo.length && state.info.live ? await hubFields().catch(() => null) : null;
     for (const x of todo) {
@@ -5300,7 +5323,7 @@ async function linkLmsModels(relink) {
           const c = known ? state.catalog.find((y) => y.name.toLowerCase() === e.id.toLowerCase()) || state.catalog.find((y) => canonSlug(y.name) === canonSlug(e.id)) : null;
           if (c && !isLmsRow(c.name) && lmsParamsOk(c, x)) { name = c.name; info.linked.push(x.name); }
           else if (!c || isLmsRow(c.name)) {
-            const m = await call("mapHf", JSON.stringify(e), await hfConfigText(e));
+            const m = await call("mapHf", JSON.stringify(e), ...await hfConfigs(e, baseMemo));
             if (m && lmsParamsOk(m, x)) { addLive(m, e); name = m.name; info.live.push(x.name); changed = true; }
           }
         } catch (err) { /* offline, gated or not on Hugging Face: LM Studio's own data below */ }
@@ -6453,7 +6476,7 @@ function renderAbout() {
     <dt>Rust libraries</dt><dd>The engine also contains Rust crates (MIT, Apache-2.0 and similar licences). ${b.notices ? `<button class="btn small" id="btnNotices">Show the licences</button>` : "This local build has no list inside; see THIRD-PARTY-NOTICES.txt with each release."}</dd>
     <dt>Measured speeds</dt><dd>llmfit's own community results (MIT). llmfit's cache of results from localmaxxing.com is left out: their terms give no licence for the data. Your own measurements (My models → Measure) stay in this browser.</dd>
     <dt>Models</dt><dd>Never included. Each model keeps its own licence; some are gated.</dd>
-    <dt>Privacy</dt><dd>No tracking and no account. The page talks only to Hugging Face and to LM Studio on 127.0.0.1. Hugging Face (huggingface.co, and its download servers for files): when you open a model (gated check, file list, the GGUF header, config.json), check a link, fetch new models or download a file, and by itself in My models (the base models for Similar, the daily update check) and once after an llmfit update (each model you fetched before, to convert it with the new llmfit). Your token, when you set one, goes only to Hugging Face. A small day log stays in this browser (7 days, at most 400 lines) for the log check of the BootBay USB disk: the page's own errors, clicks that did not work out, and its main tasks (open, load, measure, fetch, download) with their result. It never holds what you type or paste, your token, your user folder, network paths, e-mail addresses or home addresses. Only when TensorTailor runs from the BootBay disk and the disk's helper runs, the page hands these lines to that helper on this PC; nothing goes to the internet.</dd>
+    <dt>Privacy</dt><dd>No tracking and no account. The page talks only to Hugging Face and to LM Studio on 127.0.0.1. Hugging Face (huggingface.co, and its download servers for files): when you open a model (gated check, file list, the GGUF header, config.json), check a link, fetch new models or download a file, and by itself in My models (the base models for Similar, the daily update check) and once after an llmfit update (each model you fetched before, to convert it with the new llmfit). When a model from a repo with only GGUF files is converted (a link, a fetch, the LM Studio links, after an llmfit update), the page also reads its base model's config.json. Your token, when you set one, goes only to Hugging Face. A small day log stays in this browser (7 days, at most 400 lines) for the log check of the BootBay USB disk: the page's own errors, clicks that did not work out, and its main tasks (open, load, measure, fetch, download) with their result. It never holds what you type or paste, your token, your user folder, network paths, e-mail addresses or home addresses. Only when TensorTailor runs from the BootBay disk and the disk's helper runs, the page hands these lines to that helper on this PC; nothing goes to the internet.</dd>
     <dt>Licence</dt><dd>TensorTailor: MIT License. No warranty. <button class="btn small" id="btnLicTexts">Show the licence texts</button></dd></dl>
     <pre class="block" id="aboutLicText" hidden></pre>`;
 }

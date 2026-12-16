@@ -514,10 +514,15 @@ pub mod live {
         serde_json::to_string(&fresh).map_err(|e| e.to_string())
     }
 
-    /// llmfit's conversion of one Hub entry plus the text of its config.json.
+    /// llmfit's conversion of one Hub entry plus the text of its config.json and,
+    /// for a GGUF repo without one, of its single base model's config.json.
     /// "null" means llmfit does not list this kind of model.
-    pub fn map_hf_json(entry_json: &str, config_json: Option<&str>) -> Result<String, String> {
-        let model = tt_map_hf_json(entry_json, config_json)?;
+    pub fn map_hf_json(
+        entry_json: &str,
+        config_json: Option<&str>,
+        base_config_json: Option<&str>,
+    ) -> Result<String, String> {
+        let model = tt_map_hf_json(entry_json, config_json, base_config_json)?;
         serde_json::to_string(&model).map_err(|e| e.to_string())
     }
 
@@ -701,8 +706,13 @@ mod web {
 
     #[cfg(feature = "live")]
     #[wasm_bindgen(js_name = mapHf)]
-    pub fn map_hf(entry_json: &str, config_json: Option<String>) -> Result<String, JsError> {
-        super::live::map_hf_json(entry_json, config_json.as_deref()).map_err(|e| JsError::new(&e))
+    pub fn map_hf(
+        entry_json: &str,
+        config_json: Option<String>,
+        base_config_json: Option<String>,
+    ) -> Result<String, JsError> {
+        super::live::map_hf_json(entry_json, config_json.as_deref(), base_config_json.as_deref())
+            .map_err(|e| JsError::new(&e))
     }
 
     #[cfg(feature = "live")]

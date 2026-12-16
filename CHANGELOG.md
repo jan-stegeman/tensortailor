@@ -3,6 +3,20 @@
 All notable changes to TensorTailor are written down here, newest first. Each block is one day, labelled with its date;
 a day with a release names it. The commits are in backticks at the end of each line.
 
+## [Unreleased] - 2026-12-16
+
+- **A mixture of experts in a GGUF-only repo is one as soon as it is fetched.** For a repo with only GGUF files and no
+  `config.json` of its own (for example `unsloth/Qwen4-35B-A3B-GGUF`, before one dense model), the page now also fetches
+  the `config.json` of its base model, when the model card names exactly one, and gives it to llmfit's own conversion,
+  the way `llmfit update` does since v1.1.23. Before, the experts came only from a GGUF header read when the model was
+  opened. "Fetch new models", a pasted link, the LM Studio links and the reconversion after an llmfit update all do
+  this; quant repos of one base model ask for its `config.json` once per round. Without that file (a gated base model
+  and no token, no base model or several, or a busy Hugging Face: like llmfit, it then counts as not found) the header read stays as before. Rows fetched before this change keep their
+  dense count until they are opened or a newer llmfit converts them again. The engine's `mapHf` takes the base model's
+  `config.json` as a third argument (`engine/tools/patch-llmfit.sh`); the CI check gets a new real case (the Qwen4
+  GGUF repo with its base config) and stops when it does not come out as a mixture of experts. Help, README and About
+  → Privacy say so. New test `tools/test-base-config.json`.
+
 ## [Unreleased] - 2026-12-15
 
 - **Day log, fourth round** (note of GlyphGarage 98, an Antigravity review of its port, checked against TensorTailor's

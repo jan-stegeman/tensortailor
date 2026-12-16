@@ -11,6 +11,7 @@
 #    through small public functions (marked "TensorTailor patch"):
 #      update::tt_update_urls       llmfit's own Hub list URLs
 #      update::tt_map_hf_json       llmfit's own conversion of one Hub entry
+#                                   (its config.json, or its base model's)
 #      ModelDatabase::embedded_with_extra  embedded list + extra models, merged
 #                                   the way ModelDatabase::new() merges the cache
 #      ModelDatabase::tt_models_mut  the rows, so the engine can fill KV fields
@@ -67,7 +68,7 @@ for needle in ("fn catalog_model_from_hf_with(\n    hf: HfApiModel,\n    fetch_c
         sys.exit("llmfit changed: the update.rs patch no longer applies (" + needle.strip().splitlines()[0] + ")")
 text += """
 // ── TensorTailor patch (browser build) ──────────────────────────────────────
-// The browser fetches the Hub list and config.json itself. These functions give
+// The browser fetches the Hub list and the config.json files itself. These functions give
 // it llmfit's own URLs and llmfit's own conversion, without network code.
 
 /// llmfit's Hub list URLs for an update with these limits: the same pipelines,
@@ -85,18 +86,23 @@ pub fn tt_update_urls(trending_limit: usize, downloads_limit: usize) -> Vec<Stri
     urls
 }
 
-/// llmfit's conversion of one Hub model entry plus the text of its config.json.
-/// A config that does not parse counts as missing, like a failed fetch. The
-/// page gives only the repo's own config.json: a base model's config and the
-/// GGUF header count as not found (the page fills experts from a GGUF header
-/// itself). shortcut: no base-model config and no GGUF header yet; add them
-/// when the page should fetch them for llmfit's own GGUF-only MoE path.
-pub fn tt_map_hf_json(entry_json: &str, config_json: Option<&str>) -> Result<Option<LlmModel>, String> {
+/// llmfit's conversion of one Hub model entry plus the text of its config.json
+/// and, for a GGUF repo without one, the config.json of its single base model
+/// (llmfit asks for it only then). A config that does not parse counts as
+/// missing, like a failed fetch. The GGUF header counts as not found (the page
+/// fills experts from a GGUF header itself). shortcut: no GGUF header yet; add
+/// it when the page should read it for llmfit's own last-resort MoE path.
+pub fn tt_map_hf_json(
+    entry_json: &str,
+    config_json: Option<&str>,
+    base_config_json: Option<&str>,
+) -> Result<Option<LlmModel>, String> {
     let hf: HfApiModel = serde_json::from_str(entry_json)
         .map_err(|e| format!("not a Hugging Face model entry: {e}"))?;
     let id = hf.id.clone();
     let mut cfg = config_json.and_then(|c| serde_json::from_str::<HfConfig>(c).ok());
-    let model = catalog_model_from_hf_with(hf, |repo| if repo == id { cfg.take() } else { None }, |_| None);
+    let mut base = base_config_json.and_then(|c| serde_json::from_str::<HfConfig>(c).ok());
+    let model = catalog_model_from_hf_with(hf, |repo| if repo == id { cfg.take() } else { base.take() }, |_| None);
     Ok(model.map(|c| c.model))
 }
 """

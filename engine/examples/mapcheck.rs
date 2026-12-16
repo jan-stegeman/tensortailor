@@ -25,9 +25,16 @@ fn main() {
     for f in &fixtures {
         let entry = f["entry"].to_string();
         let config = f["config"].as_str();
-        let text = live::map_hf_json(&entry, config).expect("map entry");
+        let base_config = f["base_config"].as_str();
+        let text = live::map_hf_json(&entry, config, base_config).expect("map entry");
         let model: Value = serde_json::from_str(&text).expect("model JSON");
         println!("{}: {}", f["entry"]["id"], if model.is_null() { "not listed by llmfit" } else { "mapped" });
+        // A GGUF-only repo with its base model's config.json: llmfit must read the experts from that config
+        // (native and WebAssembly agreeing on a dense row would not show that the base config was ignored).
+        if f["expect_moe"].as_bool() == Some(true) {
+            assert!(model["is_moe"] == json!(true) && model["num_experts"].as_u64().is_some_and(|n| n > 1),
+                "{} must be MoE from its base model's config: {model}", f["entry"]["id"]);
+        }
         if !model.is_null() {
             models.push(model.clone());
         }

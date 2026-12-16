@@ -169,7 +169,7 @@ if (process.argv[3]) {
     check("engine built with the live feature", JSON.parse(engine.engineInfo()).live === true);
     const mapped = [], models = [];
     for (const f of fixtures) {
-      const m = JSON.parse(engine.mapHf(JSON.stringify(f.entry), f.config ?? undefined));
+      const m = JSON.parse(engine.mapHf(JSON.stringify(f.entry), f.config ?? undefined, f.base_config ?? undefined));
       mapped.push({ id: f.entry.id, model: m });
       if (m !== null) models.push(m);
     }
