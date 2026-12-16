@@ -160,8 +160,8 @@ file, once TensorTailor has read your models folder in My models.
 - The page talks only to Hugging Face and to LM Studio on your own PC (`127.0.0.1:1234`). Hugging Face
   (`huggingface.co`, and its download servers for files): when you open a model (gated check, file list, GGUF
   header, `config.json`), check a link, fetch new models or download a file, and by itself in My models (the base
-  models for Similar, the daily update check) and once after an llmfit update (each model you fetched before, to
-  convert it with the new llmfit). When a model from a repo with only GGUF files is converted (a link, a fetch, the
+  models for Similar, the daily update check) and once after an llmfit update or a change in TensorTailor's own
+  conversion (each model you fetched before, to convert it again). When a model from a repo with only GGUF files is converted (a link, a fetch, the
   LM Studio links, after an llmfit update), the page also reads its base model's `config.json`.
 - A Hugging Face token (only needed for gated models) stays in the browser tab. It is never saved in the file.
   Set it with the key button at the top right; the key turns green when a token is set.
@@ -281,7 +281,7 @@ use made-up demo data.
 | `engine/` | Rust crate that wraps llmfit-core and builds it to WebAssembly |
 | `engine/tools/patch-llmfit.sh` | The two small browser changes to llmfit-core (clock, and public functions for the live conversion) |
 | `engine/tools/strip-benchmark-cache.sh` | Leaves llmfit's localmaxxing.com benchmark cache out (browser copy and golden copy) |
-| `engine/tools/hf-fixtures.json` | 13 fixed Hugging Face models: the live conversion must be the same natively and in WebAssembly |
+| `engine/tools/hf-fixtures.json` | 14 fixed Hugging Face models: the live conversion must be the same natively and in WebAssembly (and a GGUF-only repo with its base model's config.json must come out as a mixture of experts, with its pipeline tag in the catalog) |
 | `engine/about.toml`, `engine/about.hbs` | cargo-about settings: the licences of the Rust crates in the engine |
 | `web/app.html` | The real page (filled with the engine by `web/build.mjs`) |
 | `web/build.mjs` | Makes the single file `dist/tensortailor.html` |

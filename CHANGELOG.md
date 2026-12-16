@@ -11,14 +11,14 @@ a day with a release names it. The commits are in backticks at the end of each l
   already name vision), but a fetched row has no vision capability from llmfit's conversion, so for example
   `unsloth/Qwen4-35B-A3B-GGUF` showed no eye. Now `mapHf` gives the row its tag, the page stores it with the row and
   gives it back, llmfit's list keeps it the way its update cache does, and the catalog carries it. The CI check stops
-  when the tag is lost on the way. Help (row Vision) names where the eye comes from.
+  when the tag is lost on the way. Help (row Vision) names where the eye comes from (`4cb73c2`).
 - **Fetched rows follow a change in TensorTailor's own conversion too**, not only an llmfit update: each row now
   remembers the page's conversion step (`LIVE_CONV`, now 2: base model's `config.json` and pipeline tag). After the
   page opens, rows of an older step are fetched and converted again once, in the background, the same way as after an
   llmfit update, so rows fetched earlier get their experts and Vision eye now. A row that an LM Studio model links to
   keeps its fields from your own file and only gets the pipeline tag of its Hugging Face entry. Help and README say so.
   `tools/test-base-config.json` step 3; `test-store-safety` gives its stored rows this step, so it asks Hugging Face
-  nothing.
+  nothing (`4cb73c2`). About → Privacy and the README name this request too.
 - **A mixture of experts in a GGUF-only repo is one as soon as it is fetched.** For a repo with only GGUF files and no
   `config.json` of its own (for example `unsloth/Qwen4-35B-A3B-GGUF`, before one dense model), the page now also fetches
   the `config.json` of its base model, when the model card names exactly one, and gives it to llmfit's own conversion,
