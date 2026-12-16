@@ -4106,8 +4106,14 @@ function hfBaseId(e) {
   // llmfit follows any single id; an id without an owner ("gpt2") is a repo too.
   return e && e.gguf && typeof id === "string" && /^[\w.-]+(\/[\w.-]+)?$/.test(id) && id !== e.id ? id : null;
 }
+// llmfit reads a config.json that does not parse (an LFS pointer, an error page) as not found, and then asks for the
+// base model's. shortcut: only "is a JSON object" is checked here, not llmfit's field types; a config with a wrong
+// field type still gets no base config (rare; check the types if such a repo shows up).
+function configParses(text) {
+  try { const j = JSON.parse(text); return !!j && typeof j === "object" && !Array.isArray(j); } catch (err) { return false; }
+}
 async function hfConfigs(e, memo) {
-  const own = await hfConfigText(e), baseId = own === null ? hfBaseId(e) : null;
+  const own = await hfConfigText(e), baseId = own === null || !configParses(own) ? hfBaseId(e) : null;
   if (!baseId) return [own, null];
   let base = memo && memo.get(baseId);
   if (!base) { base = hfConfigText(baseId).catch(() => null); if (memo) memo.set(baseId, base); }

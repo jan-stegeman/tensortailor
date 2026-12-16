@@ -5,6 +5,11 @@ a day with a release names it. The commits are in backticks at the end of each l
 
 ## [Unreleased] - 2026-12-16
 
+- A GGUF repo whose own `config.json` does not parse (for example an LFS pointer instead of the file) now also gets
+  its base model's `config.json`, as in llmfit, which reads such a file as not found. New case in
+  `tools/test-base-config.json`. Looked at and left as they are: counting "any-to-any" as Vision (Hugging Face's
+  any-to-any list also holds audio-only models such as `LiquidAI/LFM3-Audio-2B-GGUF`), and leaving common pipeline
+  tags out of the catalog (0.73 MB of 9.1 MB; a missing tag would then mean two things).
 - **A fetched model that reads images shows the Vision eye.** llmfit keeps a model's Hugging Face pipeline tag next
   to the model (`ModelDatabase::pipeline_tag`), not in it, so the catalog the page got never had it and the page's
   check for `image-text-to-text` never fired. For llmfit's own list that changed nothing (its rows with that tag
